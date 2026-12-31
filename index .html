@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rodillo Valle</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Avenir Next",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+#datos{position:fixed;top:calc(10px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;color:#fff;text-shadow:0 1px 4px #0008;font-size:14px;pointer-events:none}
+#datos b{display:block;font-size:34px;font-variant-numeric:tabular-nums}
+#pie{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;text-shadow:0 1px 3px #000a}
+button{margin:6px;padding:13px 22px;border:0;border-radius:10px;font:600 17px inherit;font-family:inherit;background:#ffd23f;color:#17301f;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="diag" style="position:fixed;top:80px;left:10px;right:10px;font:11px monospace;color:#fff;text-shadow:0 1px 2px #000;white-space:pre-wrap;pointer-events:none"></div>
+<div id="datos">
+<div><b id="pot">0</b>watts</div>
+<div><b id="vel">0.0</b>km/h</div>
+<div><b id="dist">0.00</b>km</div>
+<div><b id="tiempo">0:00</b>tiempo</div>
+</div>
+<div id="pie">
+<div id="estado">Conecta tu rodillo, o mantén presionado Probar.</div>
+<button id="conectar">Conectar rodillo</button><button id="probar">Probar sin rodillo</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let potencia=0,velocidad=0,metros=0,segundos=0,conectado=false,probando=false,angulo=0,previo=performance.now();
+let hayVel=false,rueda=null;const log={};
+
+// ---------- Bluetooth ----------
+const uuid=n=>'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb';
+const hex=d=>Array.from(new Uint8Array(d.buffer,d.byteOffset,d.byteLength),x=>x.toString(16).padStart(2,'0')).join(' ');
+function diag(k,v){log[k]=v;$('diag').textContent=Object.entries(log).map(e=>e[0]+': '+e[1]).join('\n')}
+function ftms(d){
+  const f=d.getUint16(0,true);let i=2;
+  if(!(f&1)){velocidad=d.getUint16(i,true)/100;hayVel=true;i+=2}
+  if(f&2)i+=2; if(f&4)i+=2; if(f&8)i+=2; if(f&16)i+=3; if(f&32)i+=2;
+  if(f&64)potencia=d.getInt16(i,true);
+}
+function pot(d){potencia=d.getInt16(2,true)}
+function csc(d){
+  if(!(d.getUint8(0)&1))return;
+  const v=d.getUint32(1,true),t=d.getUint16(5,true);
+  if(rueda){const dt=((t-rueda.t+65536)%65536)/1024;if(dt>0){velocidad=(v-rueda.v)*2.1/dt*3.6;hayVel=true}else velocidad=0}
+  rueda={v,t};
+}
+$('conectar').onclick=async()=>{
+  const dx=t=>$('estado').textContent=t;
+  if(!navigator.bluetooth){dx('Abre la página en Bluefy.');return}
+  try{
+    dx('Buscando rodillo…');
+    const disp=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[uuid(0x1826),uuid(0x1818),uuid(0x1816)]});
+    disp.addEventListener('gattserverdisconnected',()=>{conectado=false;potencia=velocidad=0;dx('Se desconectó.');$('conectar').hidden=false});
+    const srv=await disp.gatt.connect();
+    let ok=0;hayVel=false;
+    for(const [nom,s,c,fn] of [['FTMS',0x1826,0x2AD2,ftms],['Potencia',0x1818,0x2A63,pot],['Velocidad',0x1816,0x2A5B,csc]]){
+      try{
+        const car=await (await srv.getPrimaryService(uuid(s))).getCharacteristic(uuid(c));
+        car.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;diag(nom,hex(d));fn(d)});
+        await car.startNotifications();ok++;diag(nom,'suscrito, sin datos aún');
+      }catch(e){diag(nom,'no: '+(e&&e.message||e))}
+    }
+    if(!ok){dx('Conectó, pero no encontré datos. Manda captura.');return}
+    conectado=true;dx('Conectado. ¡Pedalea!');
+    $('conectar').hidden=$('probar').hidden=true;
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
+  }catch(e){dx('Error: '+(e&&e.message||String(e)))}
+};
+const b=$('probar');
+b.onpointerdown=()=>probando=true;
+b.onpointerup=b.onpointerleave=b.onpointercancel=()=>probando=false;
+
+// ---------- Mundo 3D ----------
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const E=new THREE.Scene();E.background=new THREE.Color('#9fcdf0');E.fog=new THREE.Fog('#bfdcf2',60,320);
+const cam=new THREE.PerspectiveCamera(60,1,.1,600);cam.position.set(0,2.7,5);cam.lookAt(0,1,-6);
+function ajustar(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',ajustar);ajustar();
+E.add(new THREE.HemisphereLight('#dff0ff','#4a5a30',.75));
+const sol=new THREE.DirectionalLight('#ffe6bd',1);sol.position.set(12,18,6);sol.castShadow=true;
+Object.assign(sol.shadow.camera,{left:-20,right:20,top:25,bottom:-35});sol.shadow.mapSize.set(2048,2048);E.add(sol);
+
+// ruido procedural -> color, normal map y roughness map
+const N=256,alt=new Float32Array(N*N).map(()=>Math.random());
+function textura(fn,rx,ry){
+  const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*4,[r,g,bb]=fn(i,j,alt[j*N+i]);im.data.set([r,g,bb,255],k)}
+  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t;
+}
+const h=(i,j)=>alt[((j+N)%N)*N+(i+N)%N];
+const asf=textura((i,j,v)=>[55+v*40,57+v*40,62+v*40],3,160);
+const nor=textura((i,j)=>[128+(h(i-1,j)-h(i+1,j))*90,128+(h(i,j+1)-h(i,j-1))*90,255],3,160);
+const rug=textura((i,j,v)=>{const r=170+v*85;return[r,r,r]},3,160);
+const hierba=textura((i,j,v)=>[70+v*40,120+v*55,45+v*25],30,200);
+
+const mat=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.8},o));
+function malla(geo,m,x,y,z,padre=E){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;padre.add(o);return o}
+function plano(w,l,m,x,y){const o=malla(new THREE.PlaneGeometry(w,l),m,x,y,-l/2+20);o.rotation.x=-Math.PI/2;o.castShadow=false;return o}
+plano(7,640,new THREE.MeshStandardMaterial({map:asf,normalMap:nor,roughnessMap:rug}),0,0);
+plano(120,640,mat('#ffffff',{map:hierba}),63.5,-.02);
+plano(5,640,mat('#e6d29c'),-6,-.03);
+const mar=new THREE.PlaneGeometry(300,640,60,120);
+const agua=malla(mar,mat('#1f7fa8',{roughness:.15,metalness:.3,flatShading:true}),-158,-.4,-300);agua.rotation.x=-Math.PI/2;agua.castShadow=false;
+for(const x of[-3.3,3.3])plano(.14,640,mat('#ffffff'),x,.01);
+const rayas=[];for(let i=0;i<30;i++){const r=malla(new THREE.BoxGeometry(.14,.01,2),mat('#ffd23f'),0,.01,-i*6);r.castShadow=false;rayas.push(r)}
+
+// montañas con nieve
+for(let i=0;i<16;i++){
+  const a=30+Math.random()*45,x=-260+i*35,z=-300-Math.random()*60;
+  malla(new THREE.ConeGeometry(a*.9,a,7),mat('#62798f',{flatShading:true}),x,a/2-2,z).castShadow=false;
+  malla(new THREE.ConeGeometry(a*.27,a*.3,7),mat('#f4f8ff',{flatShading:true}),x,a*.85-1.8,z).castShadow=false;
+}
+// pinos: emissive simula luz que atraviesa las hojas; disco oscuro = oclusión ambiental
+const hoja=mat('#2b6b3f',{emissive:'#13300f',flatShading:true}),tronco=mat('#5a3b22'),ao=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false});
+const pinos=[];
+for(let i=0;i<60;i++){
+  const p=new THREE.Group();p.position.set(5+Math.random()*(i%3?22:4),0,-i*3.5);E.add(p);
+  malla(new THREE.CylinderGeometry(.12,.18,1,6),tronco,0,.5,0,p);
+  for(let k=0;k<3;k++)malla(new THREE.ConeGeometry(1.1-k*.25,1.5,8),hoja,0,1.5+k*.7,0,p);
+  const d=malla(new THREE.CircleGeometry(1,16),ao,0,.02,0,p);d.rotation.x=-Math.PI/2;d.castShadow=false;
+  pinos.push(p);
+}
+// ciclista
+const piel=mat('#e0ac7e',{emissive:'#3a1408'}),negro=mat('#1a2028'),rojo=mat('#d62828'),yo=new THREE.Group();E.add(yo);
+function tubo(m,r){return malla(new THREE.CylinderGeometry(r,r,1,8),m,0,0,0,yo)}
+const eje=new THREE.Vector3(0,1,0),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function unir(o,a,c){const d=c.clone().sub(a);o.position.copy(a).addScaledVector(d,.5);o.scale.y=d.length();o.quaternion.setFromUnitVectors(eje,d.normalize())}
+const ruedas=[.6,-.6].map(z=>{const w=malla(new THREE.TorusGeometry(.34,.035,8,28),negro,0,.37,z,yo);w.rotation.y=Math.PI/2;return w});
+for(const [a,c] of [[V(0,.37,.6),V(0,.85,.2)],[V(0,.85,.2),V(0,.42,0)],[V(0,.42,0),V(0,.37,.6)],[V(0,.85,.2),V(0,.9,-.45)],[V(0,.42,0),V(0,.9,-.45)],[V(0,.9,-.45),V(0,.37,-.6)],[V(-.25,1,-.48),V(.25,1,-.48)]])unir(tubo(rojo,.025),a,c);
+unir(tubo(rojo,.17),V(0,1,.2),V(0,1.45,-.15));
+malla(new THREE.SphereGeometry(.15,16,12),piel,0,1.68,-.25,yo);
+malla(new THREE.SphereGeometry(.17,16,8,0,7,0,1.6),mat('#ffd23f'),0,1.71,-.25,yo);
+for(const x of[-.2,.2])unir(tubo(piel,.045),V(x,1.4,-.12),V(x,1,-.48));
+const piernas=[-.14,.14].map(x=>({x,m:tubo(negro,.07),p:tubo(piel,.055)}));
+const rm=m=>((m%1)+1)%1;
+
+function ciclo(ahora){
+  const dt=Math.min((ahora-previo)/1000,.1);previo=ahora;
+  if(!conectado){potencia=probando?Math.min(potencia+150*dt,250):Math.max(potencia-60*dt,0)}
+  if(!conectado||!hayVel)velocidad=Math.cbrt(Math.max(potencia,0)/.3)*3.5;
+  const paso=velocidad/3.6*dt;metros+=paso;if(velocidad>1)segundos+=dt;angulo+=velocidad*dt*.25;
+  asf.offset.y=nor.offset.y=rug.offset.y=(metros/4)%1;hierba.offset.y=(metros/3.2)%1;
+  rayas.forEach((r,i)=>r.position.z=10-rm((i*6-metros)/180)*180);
+  pinos.forEach((p,i)=>p.position.z=10-rm((i*3.5-metros)/210)*210);
+  const v=mar.attributes.position;
+  for(let i=0;i<v.count;i++)v.setZ(i,Math.sin(v.getX(i)*.4+ahora/600)*.18+Math.sin(v.getY(i)*.3+(ahora/900)+metros*.3)*.18);
+  v.needsUpdate=true;
+  piernas.forEach((l,i)=>{const a=angulo+i*Math.PI,cadera=V(l.x,.98,.2),pie=V(l.x,.42+Math.sin(a)*.17,Math.cos(a)*.17),rod=cadera.clone().lerp(pie,.5);rod.z-=.22;unir(l.m,cadera,rod);unir(l.p,rod,pie)});
+  R.render(E,cam);
+  $('pot').textContent=Math.round(potencia);$('vel').textContent=velocidad.toFixed(1);
+  $('dist').textContent=(metros/1000).toFixed(2);
+  $('tiempo').textContent=Math.floor(segundos/60)+':'+String(Math.floor(segundos%60)).padStart(2,'0');
+  requestAnimationFrame(ciclo);
+}
+requestAnimationFrame(ciclo);
+</script>
+</body>
+</html>

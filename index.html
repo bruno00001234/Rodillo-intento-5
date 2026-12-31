@@ -450,7 +450,7 @@ for(const b of document.querySelectorAll('.volver'))b.onclick=inicio;
 try{const v=localStorage.getItem('nombre');if(v)$('nombre').value=v}catch(e){}
 $('nombre').oninput=()=>{try{localStorage.setItem('nombre',$('nombre').value)}catch(e){}};
 addEventListener('pagehide',()=>guardar());
-vestirTodo();guardar();inicio();
+guardar();inicio();
 
 inicio();
 // ---------- simulador ----------

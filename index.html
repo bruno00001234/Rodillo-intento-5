@@ -19,8 +19,6 @@ button{transition:transform .12s}button:active{transform:scale(.95)}select{font-
 /* identidad: asfalto azul noche, amarillo de líder */
 :root{--noche:#0c1b2e;--lider:#ffd23f;--linea:#ffffff26}
 button{box-shadow:0 3px 0 #0005}
-#pie button{margin:4px;padding:11px 15px;font-size:15px;background:#0c1b2ed9;color:#fff;border:1px solid var(--linea)}
-#pie #conectar{background:var(--lider);color:var(--noche)}
 #datos>div{background:#0c1b2ec4;border-radius:14px;padding:6px 14px;min-width:92px;text-align:center;text-shadow:none}
 #datos b{font-weight:700;font-style:italic;letter-spacing:-.5px}
 #tablero{background:#0c1b2ed9!important;border:1px solid var(--linea);border-top:3px solid var(--lider)}
@@ -28,14 +26,12 @@ button{box-shadow:0 3px 0 #0005}
 #vrutas,#vprog{background:#0c1b2eee!important;color:#fff}
 #vrutas>button:not(.volver){display:block;text-align:left;margin:8px 0;background:#17304f;color:#fff;border-left:5px solid var(--lider)}
 select,input[type=number]{background:#fff;color:var(--noche);border:0;border-radius:8px;padding:7px;margin:2px}
-.pintura{display:none;align-items:center;gap:8px;justify-content:center}
-.fila .dato{display:none}
 @media(max-width:700px){#menu section{max-width:100%!important}.fila{grid-template-columns:1fr}#datos b{font-size:26px}#datos>div{min-width:0;padding:4px 8px}}
 </style>
 <style>#perfil{top:calc(114px + env(safe-area-inset-top))!important}#datos>div:nth-child(3){top:calc(202px + env(safe-area-inset-top))!important}</style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="vineta"></div>
 <div id="tienda" style="position:fixed;top:0;bottom:0;left:0;width:min(46%,440px);z-index:6;display:none;flex-direction:column;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;background:#0b1a24e6;color:#fff">
 <b id="saldo"></b><div><button id="t-ropa" style="margin:3px;padding:8px">Ropa</button><button id="t-casco" style="margin:3px;padding:8px">Casco</button><button id="t-bici" style="margin:3px;padding:8px">Cuadro</button><button id="t-ruedas" style="margin:3px;padding:8px">Ruedas</button><button id="t-llantas" style="margin:3px;padding:8px">Llantas</button><button id="t-manillar" style="margin:3px;padding:8px">Manubrio</button><button id="t-sillin" style="margin:3px;padding:8px">Sillín</button></div>
 <div id="lista" style="flex:1;min-height:0;touch-action:pan-y;-webkit-overflow-scrolling:touch;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;margin:6px 0"></div><button id="accion"></button><button id="cerrar">Volver</button></div>
@@ -57,7 +53,6 @@ select,input[type=number]{background:#fff;color:var(--noche);border:0;border-rad
 <button class="redondo" id="ajustes" style="right:84px">⚙︎</button><button class="redondo" id="mas" style="right:18px">•••</button>
 <div class="pill"><span class="avatar">👤</span><span id="nivel"></span>·<input id="nombre" value="Bruno Piñón" style="font:inherit;color:#fff;border:0;background:none;width:200px"></div>
 <div class="barra"><span id="monedas"></span>|<span id="resumen"></span></div>
-<div class="fila"><span class="dato" id="monedas"></span><span class="dato" id="resumen"></span></div>
 <div class="fila">
 <button class="tile" id="ir-rutas" style="background:linear-gradient(#123a74,#081c42)"><i>🗺️</i><span>Rutas<br><small>Elige dónde rodar</small></span></button>
 <button class="tile" id="ir-garage" style="background:linear-gradient(#0a6be0,#063a9c)"><i>🚲</i><span>Garage<br><small>Ropa, casco y bici</small></span></button>
@@ -65,9 +60,10 @@ select,input[type=number]{background:#fff;color:var(--noche);border:0;border-rad
 <button class="tile" id="ir-rodillo" style="background:linear-gradient(#ff9a1f,#f0560a)"><i>🔌</i><span>Rodillo<br><small>Conectar</small></span></button>
 </div><div id="aviso"></div></section>
 <section id="vprog"><button class="volver">← Inicio</button><h2>Mi progreso</h2><p id="stats"></p><div id="extra"></div>
+<button id="exportar">Exportar última rodada (Strava / Garmin)</button><p id="exp-aviso"></p>
 <p>Respaldo: copia este código y guárdalo. Para recuperar, pégalo y toca Restaurar.</p>
 <textarea id="codigo" style="width:100%;height:90px"></textarea><button id="restaurar">Restaurar</button></section>
-<section id="vrutas"><button class="volver">← Inicio</button><h2>Elige tu ruta</h2><div style="margin-bottom:8px"><select id="modo"><option value="pro">Modo carrera</option><option value="reto">Retos</option><option value="libre" selected>Rodada libre</option><option value="carrera">Carrera vs 5</option><option value="crono">Contrarreloj</option><option value="entreno">Intervalos</option></select> <select id="hora"><option value="dia">Día</option><option value="tarde">Atardecer</option><option value="noche">Noche</option></select> <select id="clima"><option value="sol">Despejado</option><option value="niebla">Niebla</option><option value="lluvia">Lluvia</option></select> <select id="calidad"><option value="2">Calidad alta</option><option value="1.4">Media</option><option value="1">Baja</option></select></div><div style="margin-bottom:8px">Peso <input id="peso" type="number" inputmode="decimal" value="75" style="width:60px;font-size:18px"> kg &nbsp; FTP <input id="ftp" type="number" inputmode="numeric" value="200" style="width:60px;font-size:18px"> W</div></div>
+<section id="vrutas"><button class="volver">← Inicio</button><h2>Elige tu ruta</h2><div style="margin-bottom:8px"><select id="modo"><option value="pro">Modo carrera</option><option value="reto">Retos</option><option value="libre" selected>Rodada libre</option><option value="carrera">Carrera vs 5</option><option value="crono">Contrarreloj</option><option value="entreno">Intervalos</option></select> <select id="hora"><option value="dia">Día</option><option value="tarde">Atardecer</option><option value="noche">Noche</option></select> <select id="clima"><option value="sol">Despejado</option><option value="niebla">Niebla</option><option value="lluvia">Lluvia</option></select> <select id="calidad"><option value="2" selected>Automática</option><option value="2.0">Alta fija (no baja sola)</option><option value="1.4">Media</option><option value="1">Baja</option></select></div><div style="margin-bottom:8px">Peso <input id="peso" type="number" inputmode="decimal" value="75" style="width:60px;font-size:18px"> kg &nbsp; FTP <input id="ftp" type="number" inputmode="numeric" value="200" style="width:60px;font-size:18px"> W</div></div>
 <canvas id="perfil" width="360" height="160" style="position:fixed;top:calc(78px + env(safe-area-inset-top));right:12px;width:180px;height:80px;background:#0006;border-radius:10px"></canvas>
 <div id="diag" style="position:fixed;top:80px;left:10px;right:200px;font:11px monospace;color:#fff;text-shadow:0 1px 2px #000;white-space:pre-wrap;pointer-events:none"></div>
 <div id="datos">
@@ -156,13 +152,14 @@ $('conectar').onclick=async()=>{
   try{
     dx('Buscando rodillo…');
     const disp=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[uuid(0x1826),uuid(0x1818),uuid(0x1816)]});
-    disp.addEventListener('gattserverdisconnected',()=>{conectado=false;potencia=velocidad=0;dx('Se desconectó.');$('conectar').hidden=false});
+    const enlazar=async()=>{
     const srv=await disp.gatt.connect();
     let ok=0;hayVel=false;hayPot=false;
     for(const [nom,s,c,fn] of [['FTMS',0x1826,0x2AD2,ftms],['Potencia',0x1818,0x2A63,pot],['Velocidad',0x1816,0x2A5B,csc]]){
       try{
         const car=await (await srv.getPrimaryService(uuid(s))).getCharacteristic(uuid(c));
-        car.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;diag(nom,hex(d));fn(d)});
+        if(car._h)car.removeEventListener('characteristicvaluechanged',car._h);
+        car._h=e=>{const d=e.target.value;diag(nom,hex(d));fn(d)};car.addEventListener('characteristicvaluechanged',car._h);
         await car.startNotifications();ok++;diag(nom,'suscrito, sin datos aún');
       }catch(e){diag(nom,'no: '+(e&&e.message||e))}
     }
@@ -171,10 +168,19 @@ $('conectar').onclick=async()=>{
       const cp=await (await srv.getPrimaryService(uuid(0x1826))).getCharacteristic(uuid(0x2AD9));
       await cp.startNotifications();await cp.writeValue(new Uint8Array([0]));control=cp;diag('Resistencia','lista');
     }catch(e){diag('Resistencia','no disponible: '+(e&&e.message||e))}
-    if(!ok){dx('Conectó, pero no encontré datos. Manda captura.');return}
+    if(!ok){dx('Conectó, pero no encontré datos. Manda captura.');return false}
     conectado=true;dx('Conectado. ¡Pedalea!');
     $('conectar').hidden=$('probar').hidden=true;
     if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
+    return true;
+    };
+    if(disp._caida)disp.removeEventListener('gattserverdisconnected',disp._caida);
+    disp._caida=async()=>{conectado=false;control=null;ocupado=false;potencia=velocidad=0;$('conectar').hidden=false;
+      for(let n=1;n<=5&&!conectado;n++){dx('Se desconectó. Reconectando, intento '+n+' de 5…');await new Promise(f=>setTimeout(f,n*2000));
+        if(conectado)return;try{if(await enlazar())return}catch(e){diag('Reconexión',e&&e.message||String(e))}}
+      if(!conectado)dx('No pude reconectar. Toca Conectar rodillo.')};
+    disp.addEventListener('gattserverdisconnected',disp._caida);
+    await enlazar();
   }catch(e){dx('Error: '+(e&&e.message||String(e)))}
 };
 const b=$('probar');
@@ -219,13 +225,16 @@ const RUTAS=[
 let ruta=RUTAS[0],elegida=false,bajo=0,rango=1;
 const pend=m=>ruta.pend(Math.max(0,Math.min(m,ruta.meta)));
 const altura=m=>ruta.alt(Math.max(0,Math.min(m,ruta.meta)));
-const piso=z=>altura(metros-z)-altura(metros);
+// joroba visual del puente: 4 m de alto, 70 m de largo, cada 1.5 km
+function joroba(m){if(!ruta||!elegida||ruta.nom=='Prueba FTP')return 0;const d=((m-690)%1500+2250)%1500-750;return Math.abs(d)<35?4*Math.cos(Math.PI*d/70)**2:0}
+const piso=z=>altura(metros-z)-altura(metros)-joroba(metros); // terreno
+const via=z=>piso(z)+joroba(metros-z); // camino y lo que va encima
 const suelos=[];
 function plano(w,l,m,x,y){const o=malla(new THREE.PlaneGeometry(w,l,1,320),m,x,y,-l/2+20);suelos.push(o);o.rotation.x=-Math.PI/2;o.castShadow=false;return o}
 plano(7,640,new THREE.MeshStandardMaterial({map:asf,normalMap:nor,roughnessMap:rug}),0,0);
 const campo=plano(120,640,mat('#ffffff',{map:hierba}),63.5,-.02);
-const fondo=plano(300,640,mat('#d9d2a8'),-158,-2.2);
-plano(5,640,mat('#e6d29c'),-6,-.03);
+const fondo=plano(300,640,mat('#bfae8c'),-158,-2.2);
+plano(5,640,mat('#bfae8c'),-6,-.03);
 const mar=new THREE.PlaneGeometry(300,640,60,120);
 const agua=malla(mar,mat('#1f7fa8',{emissive:'#05222e',roughness:.15,metalness:.3,flatShading:true}),-158,-.75,-300);agua.rotation.x=-Math.PI/2;agua.castShadow=false;
 for(const x of[-3.3,3.3])plano(.14,640,mat('#ffffff'),x,.01);
@@ -283,8 +292,8 @@ function tema(paz){
   campo.material.map=hierba;campo.material.bumpMap=hierba;campo.material.bumpScale=.06;campo.material.color.set('#ffffff');campo.material.needsUpdate=true;
   agua.material.color.set('#0f5f9e');agua.material.emissive.set('#032648');
   agua.material.transparent=false;agua.material.opacity=1;agua.material.needsUpdate=true;
-  cerros.forEach((c,i)=>{c.material.color.set(paz?(i%2?'#b07455':'#c4906a'):'#7e93a8');c.scale.y=paz?.55:1;c.position.y=c.geometry.parameters.height*(paz?.275:.5)-2});
-  nieves.forEach(n=>n.visible=!paz);pinos.forEach(q=>q.visible=!paz);palmas.forEach(q=>q.visible=paz);
+  cerros.forEach((c,i)=>{c.material.color.set(paz?(i%2?'#b07455':'#c4906a'):'#ffffff');if(c.material.vertexColors===paz){c.material.vertexColors=!paz;c.material.needsUpdate=true}c.scale.y=paz?.55:1;c.position.y=c.geometry.parameters.height*(paz?.275:.5)-2});
+  nieves.forEach(n=>n.visible=false);pinos.forEach(q=>q.visible=!paz);palmas.forEach(q=>q.visible=paz);
   fondo.visible=hongo.visible=paz;
   E.background.set(paz?'#55b8f0':'#9fcdf0');E.fog.color.set(paz?'#bfe6f7':'#bfdcf2');
 }
@@ -505,7 +514,6 @@ function inicio(){
 }
 function progreso(){
   $('stats').textContent=(J.km||0).toFixed(1)+' km · '+Math.round((J.seg||0)/60)+' min · '+(J.metas||0)+' rutas completadas · '+J.monedas+' monedas';
-  $('codigo').value=btoa(JSON.stringify(J));
 }
 $('restaurar').onclick=()=>{try{const n=JSON.parse(decodeURIComponent(escape(atob($('codigo').value.trim()))));
   if(typeof n.monedas!='number'||!n.usa||!Array.isArray(n.mios))throw 0;J=n;vestirTodo();guardar();progreso()}catch(e){$('stats').textContent='Ese código no es válido.'}};
@@ -519,16 +527,16 @@ $('nombre').oninput=()=>{try{localStorage.setItem('nombre',$('nombre').value)}ca
 addEventListener('pagehide',()=>guardar());
 guardar();inicio();
 
-inicio();
 // ---------- simulador ----------
 let cad=0,cadV=0,bpm=0,marcha=6,frenando=false,modo='libre',viento=0,v=0,kcal=0,subida=0,altPrev=0,meta2=0,rivales=[],fin=false,drafting=false,cuadroN=0;
 let crr=.004;
 function avanzar(vel,w,g,cda,dt,m=peso+9){const a=(w*.97/Math.max(vel,1.5)-m*9.81*(crr+g/100)-.613*cda*(vel+viento)*Math.abs(vel+viento))/m;return Math.max(0,vel+a*dt)}
+const EFECTO=.3; // cuánto influye el equipo (1 = completo)
 function simular(dt){
   if(!elegida)return v=0;
   if(conectado&&!hayPot&&hayVel)return velocidad;
-  drafting=rivales.some(r=>r.m-metros>1&&r.m-metros<9);
-  v=avanzar(v,metros<ruta.meta?Math.max(potencia,0):0,pend(metros),(TIENDA.bici[J.usa.bici].d?.29:.33)*(drafting?.65:1)+pieza('cda'),dt,peso+9+pieza('kg'));
+  drafting=rivales.some(r=>r.m-metros>1&&r.m-metros<9)||enPeloton;
+  v=avanzar(v,metros<ruta.meta?Math.max(potencia,0):0,pend(metros),(.33-EFECTO*(.33-(TIENDA.bici[J.usa.bici].d?.29:.33)-pieza('cda')))*(drafting?.65:1),dt,peso+9+EFECTO*pieza('kg'));
   if(frenando)v=Math.max(0,v-4*dt);
   return v*3.6;
 }
@@ -545,7 +553,7 @@ function panel(dt){
   if(metros<ruta.meta){kcal+=Math.max(potencia,0)*dt/1000;const a=altura(metros);if(a>altPrev)subida+=a-altPrev;altPrev=a}
   cadV=conectado&&cad?cad:potencia>5?Math.min(130,velocidad/3.6/(2.1*(1.2+(marcha-1)*.29))*60):0;
   for(const r of rivales){r.v=avanzar(r.v,ftp*ia(r,dt),pend(r.m),r.reb?.22:.32,dt);if(segundos>0)r.m=Math.min(ruta.meta,r.m+r.v*dt);
-    const d=r.m-metros;r.g.visible=d>-4&&d<160;r.g.position.set(r.x||0,piso(-d),-d);
+    const d=r.m-metros;r.g.visible=d>-4&&d<160;r.g.position.set(r.x||0,via(-d),-d);
     r.g.children.forEach((h,k)=>{const o=yo.children[k];if(o){h.position.copy(o.position);h.quaternion.copy(o.quaternion);h.scale.copy(o.scale)}})}
   if(modo=='entreno'){meta2=Math.round(ftp*objetivo(segundos));if(!conectado&&probando)potencia=meta2}
   if(metros>=ruta.meta&&!fin){fin=true;const k='mejor'+ruta.nom,prev=J[k],rec=!prev||segundos<prev;if(conectado&&rec){J[k]=segundos;guardar()}
@@ -567,7 +575,7 @@ function ambiente(on){
   const h=on?$('hora').value:'dia',c=on?$('clima').value:'sol';
   if(on){const col=h=='noche'?'#0d1a33':c!='sol'?'#8d9aa8':h=='tarde'?'#f0a06a':null;if(col){E.background.set(col);E.fog.color.set(col)}}
   E.fog.near=c=='niebla'?8:60;E.fog.far=c=='niebla'?90:c=='lluvia'?180:320;
-  sol.color.set(h=='tarde'?'#ff9b52':h=='noche'?'#7f9cff':'#ffe6bd');sol.intensity=h=='noche'?.35:c=='sol'?1:.45;R.toneMappingExposure=h=='noche'?.7:1.15;
+  sol.color.set(h=='tarde'?'#ff9b52':h=='noche'?'#7f9cff':'#ffe6bd');sol.intensity=h=='noche'?.35:c=='sol'?.85:.45;R.toneMappingExposure=h=='noche'?.7:1.15;
   lluvia.visible=c=='lluvia';viento=on?(c=='lluvia'?3:c=='niebla'?.3:1.5)*(Math.random()<.3?-1:1):0;
 }
 // sonido sintetizado: viento, llantas y cambios
@@ -600,10 +608,10 @@ Object.assign(TIENDA,{ruedas:piezas('Entrenamiento,#2a2d33,0,0,0;Ventus 40,#2023
   llantas:piezas('Negra,#141518,0,0,0;Flanco café,#8a5a32,0,-0.1,0;Roja,#b3242c,0,-0.1,0;Ligera azul,#1d4f91,0,-0.2,0'),
   manillar:piezas('Clásico,#171a1f,0,0,0;Cinta blanca,#eeeeee,0,0,0;Aero carbono,#e8420c,0,-0.1,-0.01'),
   sillin:piezas('Confort,#171a1f,0,0,0;Ligero rojo,#c81e2c,0,-0.1,0;Carbono blanco,#eeeeee,0,-0.2,0')});
-let pieza=k=>['ruedas','llantas','manillar','sillin'].reduce((t,c)=>t+TIENDA[c][J.usa[c]||0][k],0);
+let pieza=k=>['ruedas','llantas','manillar','sillin'].reduce((t,c)=>t+((TIENDA[c][J.usa[c]||0]||{})[k]||0),0);
 for(const c of['ruedas','llantas','manillar','sillin']){if(J.usa[c]==null){J.usa[c]=0;J.mios.push(c+0)}$('t-'+c).onclick=()=>abrir(c)}
 const vestirBase=vestir;
-vestir=(c,i)=>{const o=TIENDA[c][i];
+vestir=(c,i)=>{const o=TIENDA[c][i];if(!o)return;
   if(!o.tono){vestirBase(c,i);if(c=='bici')vestir('ruedas',J.usa.ruedas);return}
   if(c=='ruedas'){aros.forEach(a=>{a.visible=o.d>0;a.scale.set(1,1,1+o.d*1.5)});aro.color.set(o.tono)}else({llantas:goma,manillar:cinta,sillin:asiento})[c].color.set(o.tono)};
 vestirTodo();
@@ -658,8 +666,8 @@ progreso=()=>{periodos();progreso2();const e=ETAPAS[J.etapa||0];
   $('codigo').value=btoa(unescape(encodeURIComponent(JSON.stringify(J))))};
 
 // ---------- curvas e inclinación al girar ----------
-const trazo=m=>14*S(m/170)+6*S(m/71);
-const rumbo=m=>14/170*C(m/170)+6/71*C(m/71);
+const trazo=m=>26*S(m/110)+7*S(m/47);
+const rumbo=m=>26/110*C(m/110)+7/47*C(m/47);
 const lat=z=>{if(!elegida||enTienda)return 0;const d=Math.max(-30,Math.min(-z,200));return trazo(metros+d)-trazo(metros)-rumbo(metros)*d};
 const moverX=o=>{if(o.userData.bx===undefined)o.userData.bx=o.position.x;o.position.x=o.userData.bx+lat(o.position.z)};
 function curvas(){
@@ -667,7 +675,7 @@ function curvas(){
     for(let i=0;i<g.count;i++)g.setX(i,b[i]+lat(o.position.z-g.getY(i)));g.needsUpdate=true}
   [rayas,pinos,palmas,casas].forEach(l=>l.forEach(moverX));
   rivales.forEach(r=>r.g.position.x+=lat(r.g.position.z));
-  if(elegida){const m=-14/28900*S(metros/170)-6/5041*S(metros/71),vel=velocidad/3.6;yo.rotation.z-=Math.atan(vel*vel*m/9.81)*5}
+  if(elegida){const m=-26/12100*S(metros/110)-7/2209*S(metros/47),vel=velocidad/3.6;yo.rotation.z-=Math.atan(vel*vel*m/9.81)*5}
 }
 const panel3=panel;
 panel=dt=>{if(!(elegida&&pend(metros)>3&&potencia>ftp*.8))yo.rotation.z=0;panel3(dt);curvas()};
@@ -715,17 +723,18 @@ function ciclo(ahora){
   rayas.forEach((r,i)=>r.position.z=10-rm((i*6-metros)/180)*180);
   pinos.forEach((p,i)=>p.position.z=10-rm((i*3.5-metros)/210)*210);
   const v=mar.attributes.position;
-  for(let i=0;i<v.count;i++){const x=v.getX(i),q=v.getY(i)+metros,t=ahora/1000;v.setZ(i,(ruta.paz?.3:1)*(Math.sin(x*.55+t*2)*.35+Math.sin(q*.35+t*1.3)*.2+Math.sin((x+q)*.9+t*3)*.08)+piso(-300-v.getY(i)))}
+  const bx=mar.userData.bx||(mar.userData.bx=Array.from({length:v.count},(_,i)=>v.getX(i)));
+  for(let i=0;i<v.count;i++){const x=bx[i],q=v.getY(i)+metros,t=ahora/1000;v.setX(i,x+lat(-300-v.getY(i)));v.setZ(i,(ruta.paz?.3:1)*(Math.sin(x*.55+t*2)*.35+Math.sin(q*.35+t*1.3)*.2+Math.sin((x+q)*.9+t*3)*.08)+piso(-300-v.getY(i)))}
   v.needsUpdate=true;
   pedalear();
-  for(const o of suelos){const g=o.geometry.attributes.position;for(let i=0;i<g.count;i++)g.setZ(i,piso(o.position.z-g.getY(i)));g.needsUpdate=true;o.geometry.computeVertexNormals();o.frustumCulled=false}
-  rayas.forEach(r=>{r.position.y=piso(r.position.z)+.02;r.rotation.x=Math.atan(pend(metros-r.position.z)/100)});
+  for(const o of suelos){const g=o.geometry.attributes.position;for(let i=0;i<g.count;i++)g.setZ(i,(o.geometry.parameters.width<=7&&Math.abs(o.position.x)<4?via:piso)(o.position.z-g.getY(i)));g.needsUpdate=true;o.geometry.computeVertexNormals();o.frustumCulled=false}
+  rayas.forEach(r=>{r.position.y=via(r.position.z)+.02;r.rotation.x=Math.atan(pend(metros-r.position.z)/100)});
   pinos.forEach(q=>q.position.y=piso(q.position.z));
   palmas.forEach((q,i)=>{q.position.z=10-rm((i*4.5-metros)/216)*216;q.position.y=piso(q.position.z)});
   hongo.position.z=15-rm((250-metros)/600)*600;hongo.position.set(-14,piso(hongo.position.z),hongo.position.z);
-  yo.rotation.x=Math.atan(pend(metros)/100);
+  yo.rotation.x=Math.atan(pend(metros)/100+(joroba(metros+1)-joroba(metros-1))/2);
   grafica();
-  if(enTienda){angulo+=dt*1.5;pedalear()}else if($('menu').style.display!='none'){cam.position.set(3.4,1.4,1.6);cam.lookAt(0,1,1.6)}else{cam.position.set(.5,2.3,3.4);cam.lookAt(0,1.1,-4)}
+  if(enTienda){angulo+=dt*1.5;pedalear()}else if($('menu').style.display!='none'){const d=Math.max(3.8,4.6/cam.aspect),z=.51*d*.577*cam.aspect;cam.position.set(d,1.4,z);cam.lookAt(0,1,z)}else{cam.position.set(.5,2.3,3.4);cam.lookAt(0,1.1,-4)}
   barandal.visible=$('menu').style.display!='none';
   pasto();
   vestidor();
@@ -770,7 +779,7 @@ let tic=0,nF=0,tF=0;
 alActualizar(dt=>{
   const noche=elegida&&!enTienda&&$('hora').value=='noche';estrellas.visible=noche&&$('clima').value=='sol';faro.intensity=noche?1.4:0;
   if(elegida&&au&&velocidad>6&&potencia<10&&(tic-=dt)<0){tic=Math.max(.04,.9/velocidad);const o=au.createOscillator(),g=au.createGain();o.frequency.value=2400;g.gain.value=.012;o.connect(g);g.connect(au.destination);o.start();o.stop(au.currentTime+.012)}
-  nF++;tF+=dt;if(tF>5){if(nF/tF<28&&+$('calidad').value>1){$('calidad').value=$('calidad').value=='2'?'1.4':'1';$('calidad').onchange()}nF=tF=0}
+  nF++;tF+=dt;if(tF>5){if(nF/tF<28&&+$('calidad').value>1&&$('calidad').value!=='2.0'){$('calidad').value=$('calidad').value=='2'?'1.4':'1';$('calidad').onchange()}nF=tF=0}
 });
 // ---------- ciclista y bici: detalle y animación ----------
 {const metal=mat('#c9ced6',{metalness:.95,roughness:.25}),hule=mat('#101114',{roughness:.9});
@@ -849,7 +858,7 @@ function paisaje(dt){
     l.o.visible=!enTienda&&!(ciudad&&l.nombre!='postes'&&l.nombre!='reflejos')&&!(paz&&verde)&&!(baja&&(verde||l.nombre=='arbustos'));
     if(!l.o.visible)continue;
     l.p.forEach((q,i)=>{const z=12-((((q[1]-metros)%l.largo)+l.largo)%l.largo),x=bosque&&(l.nombre=='troncos'||l.nombre=='copas')?5+(q[0]-15)*.6:q[0];
-      mu.position.set(x+lat(z),piso(z)+l.y*q[2],z);mu.rotation.set(0,l.y==.35||l.y==.6?0:q[3],0);mu.scale.setScalar(q[2]);mu.updateMatrix();l.o.setMatrixAt(i,mu.matrix)});
+      mu.position.set(x+lat(z),piso(z)+l.y*q[2],z);mu.rotation.set(0,l.y==.35||l.y==.6?0:q[3],0);mu.scale.setScalar(l.nombre!='postes'&&l.nombre!='reflejos'&&enPuente(z)?0:q[2]);mu.updateMatrix();l.o.setMatrixAt(i,mu.matrix)});
     l.o.instanceMatrix.needsUpdate=true}
 }
 alActualizar(dt=>{paisaje(dt)});
@@ -992,7 +1001,7 @@ alActualizar(dt=>{
   const menu=$('menu').style.display!='none',costa=!menu&&!!ruta.paz,claro=costa&&$('hora').value=='dia'&&$('clima').value=='sol';
   propios.forEach(l=>l.o.visible=costa&&!enTienda);
   hongo.visible=!enTienda&&ruta.nom.startsWith('La Paz');
-  if(!costa||enTienda){if(!agua.material.fog){agua.material.fog=true;agua.material.needsUpdate=true}hemi.color.set('#dff0ff');hemi.groundColor.set('#4a5a30');hemi.intensity=.75;return}
+  if(!costa||enTienda){if(!agua.material.fog){agua.material.fog=true;agua.material.needsUpdate=true}hemi.color.set('#dff0ff');hemi.groundColor.set('#4a5a30');hemi.intensity=.55;return}
   palmas.forEach((q,i)=>q.visible=ruta.nom.startsWith('La Paz')||!(i%3&&i%2));
   cerros.concat(nieves).forEach(c=>c.visible=false);
   campo.material.color.set('#ffffff');campo.material.bumpScale=0;
@@ -1092,12 +1101,52 @@ for(const [nom,desc,largo,a1,k1,a2,k2,roce] of[['Lago Espejo','12 km · ondulada
   RUTAS.push(q);const o=document.createElement('button');o.innerHTML=nom+'<br><small>'+desc+'</small>';o.style.width='100%';o.onclick=()=>elegir(q);$('vrutas').appendChild(o)}
 // ---------- contrarreloj, curvas e historial ----------
 $('modo').add(new Option('Contrarreloj contra tu récord','crono'));
-let tCrono=0,registrado=true;
-const elegir9=elegir;elegir=q=>{anotar();elegir9(q);crr=q.roce||(q.ciudad?.004:q.paz?.005:.006);registrado=false};
-function anotar(){if(registrado||!elegida||metros<100)return;registrado=true;
-  J.hist=[{f:new Date().toLocaleDateString('es'),r:ruta.nom,km:+(metros/1000).toFixed(2),s:Math.round(segundos),w:segundos?Math.round(kcal*1000/segundos):0,p:!conectado}].concat(J.hist||[]).slice(0,30);guardar()}
+let tCrono=0,registrado=true,idRodada=0,conRodillo=false;
+const elegir9=elegir;elegir=q=>{anotar();elegir9(q);crr=q.roce||(q.ciudad?.004:q.paz?.005:.006);registrado=false;idRodada=Date.now();conRodillo=false};
+function anotar(){if(registrado||!elegida||metros<100)return;
+  J.hist=[{id:idRodada,f:new Date().toLocaleDateString('es'),r:ruta.nom,km:+(metros/1000).toFixed(2),s:Math.round(segundos),w:segundos?Math.round(kcal*1000/segundos):0,p:!(conRodillo||conectado)}].concat((J.hist||[]).filter(h=>h.id!==idRodada)).slice(0,30);guardar()}
 const inicio9=inicio;inicio=()=>{anotar();inicio9()};
 addEventListener('pagehide',anotar);
+// exportar TCX: una muestra por segundo, solo con datos del rodillo
+function hacerTCX(pts){const iso=t=>new Date(t).toISOString(),n=pts.length,ini=iso(pts[0][0]),dur=n,m0=pts[0][4];
+  const puntos=pts.map(([t,w,c,h,m,vk])=>'<Trackpoint><Time>'+iso(t)+'</Time><DistanceMeters>'+(m-m0).toFixed(1)+'</DistanceMeters>'+(h?'<HeartRateBpm><Value>'+h+'</Value></HeartRateBpm>':'')+(c?'<Cadence>'+Math.min(c,254)+'</Cadence>':'')+'<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Speed>'+(vk/3.6).toFixed(2)+'</Speed><Watts>'+w+'</Watts></TPX></Extensions></Trackpoint>').join('');
+  return '<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>'+ini+'</Id><Lap StartTime="'+ini+'"><TotalTimeSeconds>'+dur+'</TotalTimeSeconds><DistanceMeters>'+(pts[n-1][4]-m0).toFixed(1)+'</DistanceMeters><Calories>'+Math.round(pts.reduce((a,x)=>a+x[1],0)/1000)+'</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>'+puntos+'</Track></Lap></Activity></Activities></TrainingCenterDatabase>'}
+{let pts=[],id=0,seg=0;
+const salvar=()=>{if(pts.length<10)return;try{localStorage.setItem('ultima_rodada',JSON.stringify(pts))}catch(e){}};
+alActualizar(()=>{if(id!==idRodada){salvar();id=idRodada;pts=[];seg=0}
+  const t=Date.now();if(!conectado||metros>=ruta.meta||velocidad<=1||t-seg<1000)return;seg=t;
+  pts.push([t,Math.max(0,Math.round(potencia)),Math.round(cad||0),bpm||0,Math.round(metros*10)/10,Math.round(velocidad*10)/10]);
+  if(pts.length%30==0)salvar()});
+const antes=inicio;inicio=()=>{salvar();antes()};
+addEventListener('pagehide',salvar);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvar()});
+$('exportar').onclick=async()=>{salvar();let d=null;try{d=JSON.parse(localStorage.getItem('ultima_rodada'))}catch(e){}
+  if(!d||!d.length){$('exp-aviso').textContent='Todavía no hay una rodada grabada con el rodillo.';return}
+  const nombre='rodada-'+new Date(d[0][0]).toISOString().slice(0,16).replace(/[:T]/g,'-')+'.tcx',f=new File([hacerTCX(d)],nombre,{type:'application/octet-stream'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  $('exp-aviso').textContent='Si no apareció el archivo, este navegador no permite descargarlo.'}}
+
+// resumen al terminar la ruta
+let terminarRodada;
+{let id=0,mejor=0,t=0,suma=0,max=0,visto=false;
+const capa=document.createElement('div');capa.style.cssText='position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:#000b';document.body.appendChild(capa);
+const mostrarResumen=(parcial,alSeguir)=>{const dur=Math.round(segundos),filas=[['Tiempo',reloj(segundos)],['Distancia',(metros/1000).toFixed(2)+' km'],['Velocidad media',(segundos?metros/segundos*3.6:0).toFixed(1)+' km/h'],['Potencia media',Math.round(t?suma/t:0)+' W'],['Potencia máxima',Math.round(max)+' W'],['Desnivel subido',Math.round(subida)+' m']];
+  const nota=parcial?'No llegaste a la meta: no cuenta para récords.':!conectado?'Rodada de prueba: no cuenta para tus marcas.':!mejor?'Primera marca en esta ruta.':dur<mejor?'¡Récord! Mejoraste '+reloj(mejor-dur)+'.':dur==mejor?'Igualaste tu mejor tiempo.':'A '+reloj(dur-mejor)+' de tu mejor tiempo.';
+  capa.innerHTML='<div style="background:#0c1b2e;color:#fff;border-top:3px solid #ffd23f;border-radius:18px;padding:18px;width:min(300px,86vw);max-height:90%;overflow:auto;text-align:center"><h2 style="margin:0 0 10px">'+(parcial?'Terminar rodada':'¡Meta!')+'</h2>'+filas.map(([n,v])=>'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+n+'</span><b>'+v+'</b></div>').join('')+'<p>'+nota+'</p></div>';
+  for(const[txt,fn]of(parcial?[['Terminar y salir',()=>inicio()],['Seguir rodando',alSeguir]]:[['Ir al inicio',()=>inicio()],['Cerrar',null]])){const b=document.createElement('button');b.textContent=txt;b.onclick=()=>{capa.style.display='none';if(fn)fn()};capa.firstChild.appendChild(b)}
+  capa.style.display='flex'};
+terminarRodada=alSeguir=>mostrarResumen(true,alSeguir);
+alActualizar(dt=>{if(id!==idRodada){id=idRodada;mejor=((J.top||{})[ruta.nom]||[])[0]||0;t=suma=max=0;visto=false;capa.style.display='none'}
+  if(visto)return;const w=Math.max(0,potencia);t+=dt;suma+=w*dt;max=Math.max(max,w);
+  if(metros>=ruta.meta){visto=true;mostrarResumen()}})}
+
+// guarda la rodada cada 30 s y al salir de la app; mantiene la pantalla encendida al rodar
+{let ultimo=0,candado=null,pidiendo=false;
+const despierta=()=>{if(!navigator.wakeLock||pidiendo||document.visibilityState!=='visible'||(candado&&!candado.released))return;
+  pidiendo=true;navigator.wakeLock.request('screen').then(c=>candado=c).catch(()=>{}).finally(()=>pidiendo=false)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){anotar();guardar()}else if(elegida)despierta()});
+addEventListener('pointerup',()=>{if(elegida)despierta()});
+alActualizar(()=>{if(conectado)conRodillo=true;const t=Date.now();if(t-ultimo<30000)return;ultimo=t;despierta();anotar()})}
 alActualizar(dt=>{if(!elegida||enTienda||metros>=ruta.meta)return;
   const giro2=Math.abs(rumbo(metros+15)-rumbo(metros))/15,tope=giro2>.0001?Math.sqrt(4/giro2):99;
   if(v>tope){v=Math.max(tope,v-2.5*dt);$('estado').textContent='Curva cerrada: frenando'}
@@ -1141,7 +1190,7 @@ caja.append(boton('Seguir rodando',()=>menu.style.display='none'),$('conectar'),
 const p=document.createElement('p');p.textContent='¿Salir de la rodada?';
 caja2.append(p,boton('Sí, salir',()=>{aviso2.style.display='none';destino()}),boton('No, seguir rodando',()=>aviso2.style.display='none'));
 const abre=boton('☰ Menú',()=>menu.style.display='flex');abre.id='abre-menu';$('pie').insertBefore(abre,$('probar'));
-const css=document.createElement('style');css.textContent='#pie{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:0 12px;max-width:440px;margin:0 auto}#pie button{margin:0;min-height:46px;padding:8px 4px}#estado{grid-column:1/-1}#menos{order:1}#freno{order:2}#mas2{order:3}#abre-menu{order:4}#probar{order:5;grid-column:span 2}';
+const css=document.createElement('style');css.textContent='#pie{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 12px;max-width:760px;margin:0 auto}#estado{width:100%}#pie::after{content:"";order:4;width:100%}#pie button{flex:1 1 100px;min-width:0;min-height:50px;margin:0;padding:8px 6px;font-size:16px;font-weight:600;border-radius:14px;color:#fff;background:linear-gradient(#17345ce6,#0a1a30e6);border:1px solid #ffffff33;box-shadow:0 6px 16px #0006}#menos{order:1}#freno{order:2}#mas2{order:3}#pie #menos,#pie #freno,#pie #mas2{flex-basis:30%;min-height:72px;font-size:20px}#pausa{order:5}#terminar{order:6}#camara{order:7}#abre-menu{order:8}#probar{order:9}#pie #probar{color:#0c1b2e;background:#ffd23f}';
 document.head.appendChild(css)}
 // ---------- paisaje propio de cada mapa ----------
 const TEMAS={'Lago Espejo':['#cfe8c0','#5f8f86',1,'velas'],'Puerto del Águila':['#b9c4a8','#6d6f80',1.7,''],'Circuito Profesional':['#d8ffd0','#7e93a8',.6,'vallas']};
@@ -1155,7 +1204,7 @@ const hp=new Float32Array(360).map((_,i)=>i%3==0?Math.random()*24-12:i%3==1?Math
 const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(hp,3));
 const hojas=new THREE.Points(hg,new THREE.PointsMaterial({color:'#d9a441',size:.09}));hojas.frustumCulled=false;E.add(hojas);
 let racha=0,tViento=0,luz=0,ciclo24=false;
-const chip=document.createElement('div');chip.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(86px + env(safe-area-inset-top));padding:4px 12px;border-radius:20px;background:#0c1b2ecc;color:#fff;font-size:13px;pointer-events:none;display:none';document.body.appendChild(chip);
+const chip=document.createElement('div');chip.id='chip';chip.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(100px + env(safe-area-inset-top));padding:4px 12px;border-radius:20px;background:#0c1b2ecc;color:#fff;font-size:13px;pointer-events:none;display:none';document.body.appendChild(chip);
 const bc=document.createElement('button');bc.textContent='Ciclo de luz: no';bc.onclick=()=>{ciclo24=!ciclo24;bc.textContent='Ciclo de luz: '+(ciclo24?'sí':'no')};$('vrutas').insertBefore(bc,$('vrutas').children[3]||null);
 // ---------- desafío diario, temporada y repetición ----------
 const hoy=()=>new Date().toLocaleDateString('sv');
@@ -1170,7 +1219,7 @@ verRep.onclick=()=>{if(cinta2.length>4)repite={t:0,fin:metros}};
 const elegir12=elegir;elegir=q=>{elegir12(q);cinta2=[];repite=null;contada=false;muestra=0};
 alActualizar(dt=>{const en=elegida&&!enTienda;
   chip.style.display=en?'block':'none';hojas.visible=en&&!ruta.ciudad;
-  deco.velas.forEach((g,i)=>{g.visible=en&&ruta.nom=='Lago Espejo';g.position.z=10-rm((i*30-metros)/240)*240;g.position.y=piso(g.position.z)-.5});
+  deco.velas.forEach((g,i)=>{g.visible=en&&(ruta.nom=='Lago Espejo'||ruta.nom.startsWith('Triatlón Valle'));g.position.z=10-rm((i*30-metros)/240)*240;g.position.y=piso(g.position.z)-.5});
   deco.vallas.forEach((o,i)=>{o.visible=en&&ruta.nom=='Circuito Profesional';o.position.z=10-rm((Math.floor(i/4)*7+(i%2)*3.5-metros)/70)*70;o.position.y=piso(o.position.z)+.4;o.position.x=(i%4<2?-3.9:3.9)+lat(o.position.z)});
   verRep.style.display=en&&!repite&&metros>=ruta.meta&&cinta2.length>4?'block':'none';
   if(!en)return;
@@ -1220,8 +1269,8 @@ alActualizar(dt=>{
 const uA={t:{value:0},avance:{value:0},alto:{value:new THREE.Color()},horizonte:{value:new THREE.Color()},hondo:{value:new THREE.Color()},orilla:{value:new THREE.Color()},
   solDir:{value:new THREE.Vector3()},solCol:{value:new THREE.Color()},niebla:{value:new THREE.Color()},cerca:{value:90},lejos:{value:400},calma:{value:1}};
 const olas=new THREE.ShaderMaterial({uniforms:uA,
-vertexShader:'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-fragmentShader:`uniform float t,avance,cerca,lejos,calma;uniform vec3 alto,horizonte,hondo,orilla,solDir,solCol,niebla;varying vec3 w;
+vertexShader:'varying vec3 w;varying float ox;void main(){ox=uv.x*300.-308.;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+fragmentShader:`uniform float t,avance,cerca,lejos,calma;uniform vec3 alto,horizonte,hondo,orilla,solDir,solCol,niebla;varying vec3 w;varying float ox;
 float az(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float ruido(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(az(i),az(i+vec2(1,0)),f.x),mix(az(i+vec2(0,1)),az(i+1.),f.x),f.y);}
 void main(){vec2 p=vec2(w.x,w.z-avance);float d=length(cameraPosition-w);
@@ -1231,12 +1280,15 @@ void main(){vec2 p=vec2(w.x,w.z-avance);float d=length(cameraPosition-w);
   vec3 n=normalize(vec3(-g.x*calma,1.,-g.y*calma));vec3 v=normalize(cameraPosition-w);
   vec3 r=reflect(-v,n);r.y=abs(r.y);
   float fr=clamp(.05+.95*pow(1.-max(dot(n,v),0.),5.),0.,.55);
-  float costa=smoothstep(-34.,-8.,w.x);float luz=clamp(dot(horizonte,vec3(.33))*1.25,.18,1.);
+  float costa=smoothstep(-34.,-8.,ox);float luz=clamp(dot(horizonte,vec3(.33))*1.25,.18,1.);
   vec3 cuerpo=mix(hondo,orilla,costa)*luz*(.8+.35*max(dot(n,solDir),0.));
   vec3 cielo=mix(horizonte,alto,smoothstep(0.,.35,r.y))*vec3(.7,.86,1.);
   vec3 c=mix(cuerpo,cielo,fr);
+  float cumbre=.07+.07*ruido(vec2(atan(r.x,-r.z)*16.,2.))+.025*ruido(vec2(atan(r.x,-r.z)*60.,5.));
+  c=mix(c,vec3(.2,.29,.43)*luz,(1.-smoothstep(cumbre-.02,cumbre+.02,r.y))*.45*smoothstep(25.,90.,d));
+  c+=(ruido(p*vec2(1.6,3.2)+vec2(t*.8,t*.5))-.5)*.07*luz*(1.-smoothstep(10.,60.,d));
   float s=max(dot(r,solDir),0.);c+=solCol*(pow(s,350.)*1.3+pow(s,60.)*.12);
-  float borde=smoothstep(-13.,-8.,w.x+sin(p.y*.4+t)*.8);
+  float borde=smoothstep(-13.,-8.,ox+sin(p.y*.4+t)*.8);
   float esp=borde*smoothstep(.45,.75,ruido(p*1.7+vec2(t*.6,0.))*.6+ruido(p*5.-t*.4)*.4);
   esp+=.35*smoothstep(.82,.95,ruido(p*vec2(.5,1.4)+t*.3))*(1.-smoothstep(20.,90.,d));
   c=mix(c,vec3(.9,.97,1.)*luz,clamp(esp,0.,.85));
@@ -1318,11 +1370,122 @@ function ver(){capa.innerHTML='';const caja=el('div','','max-width:760px;margin:
   el('p','El avance cuenta solo con el rodillo conectado.','opacity:.65;font-size:13px',caja)}
 const tile=$('ir-prog').cloneNode(true);tile.id='ir-competir';tile.style.background='linear-gradient(#0f9d6b,#04533a)';tile.querySelector('i').textContent='🏆';tile.querySelector('span').innerHTML='Competir<br><small>Vuelta, trofeos y planes</small>';
 tile.onclick=()=>{ver();capa.style.display='block'};$('ir-prog').after(tile)}
+// ---------- garage divertido ----------
+{const G=()=>{const g=new THREE.Group();g.userData.extra=1;yo.add(g);return g},gB=G(),gA=G(),gE=G(),gM=G(),K={};
+const m=c=>K[c]||(K[c]=M(c,.75));
+const e=(g,c,x,y,z,r,sx,sy,sz)=>bola(m(c),r,x,y,z,sx,sy,sz,g);
+const p=(g,c,a,b,r,r2=r)=>barra(m(c),r,V(...a),V(...b),r2,g);
+const cono=(g,c,x,y,z,r,h,rx=0,rz=0)=>{const o=malla(new THREE.ConeGeometry(r,h,12),m(c),x,y,z,g);o.rotation.set(rx,0,rz);return o};
+const aro=(g,c,x,y,z,r,t,rx=PI/2)=>{malla(new THREE.TorusGeometry(r,t,8,28),m(c),x,y,z,g).rotation.x=rx};
+const lados=f=>{f(-1);f(1)},ojos=(g,y,z,x=.07)=>lados(s=>{e(g,'#ffffff',s*x,y,z,.028);e(g,'#111111',s*x,y,z-.024,.013)});
+const orejas=(g,c,d,h)=>lados(s=>{p(g,c,[s*.06,1.76,-.28],[s*.11,1.76+h,-.24],.035,.02);p(g,d,[s*.062,1.79,-.31],[s*.105,1.74+h,-.27],.018,.008)});
+const flores=(g,y,z)=>['#ff5fa2','#ffd200','#ffffff','#a855f7','#ff6a00'].forEach((c,i)=>{e(g,'#2e9e5b',(i-2)*.055,y,z,.035);e(g,c,(i-2)*.055,y+.05+(i%2)*.03,z,.035)});
+const canasta=g=>{for(let i=0;i<4;i++){const y=.86+i*.05;lados(s=>{p(g,'#b7813f',[-.17,y,-.75+s*.11],[.17,y,-.75+s*.11],.018);p(g,'#a06c30',[s*.17,y,-.86],[s*.17,y,-.64],.018)})}
+  p(g,'#8a5a28',[-.15,.84,-.75],[.15,.84,-.75],.09);flores(g,1.03,-.75)};
+// [nombre, color, icono, dibujo]
+const NUEVO={
+casco:[['Tiburón','#5f7f99','🦈',g=>{cono(g,'#4c6a83',0,1.87,-.24,.06,.17,.5);ojos(g,1.72,-.43,.08);for(let i=-3;i<4;i++)cono(g,'#ffffff',i*.028,1.675,-.44+Math.abs(i)*.008,.012,.04,PI)}],
+ ['Conejo','#ffffff','🐰',g=>orejas(g,'#ffffff','#ff9dbd',.27)],['Gatito','#2b2b33','🐱',g=>lados(s=>{cono(g,'#2b2b33',s*.08,1.83,-.28,.05,.1,0,-s*.35);cono(g,'#ff9dbd',s*.08,1.825,-.31,.025,.06,0,-s*.35)})],
+ ['Rana','#4caf50','🐸',g=>lados(s=>{e(g,'#4caf50',s*.08,1.8,-.33,.05);e(g,'#ffffff',s*.08,1.81,-.37,.032);e(g,'#111111',s*.08,1.81,-.4,.015)})],
+ ['Unicornio','#f5d0fe','🦄',g=>{cono(g,'#ffd23f',0,1.9,-.37,.03,.2,-.4);['#ff5fa2','#a855f7','#22d3ee','#4ade80'].forEach((c,i)=>e(g,c,0,1.82-i*.035,-.2+i*.065,.04))}],
+ ['Dinosaurio','#3f9b4f','🦖',g=>{for(let i=0;i<5;i++)cono(g,'#ff9f1c',0,1.83-Math.abs(i-1)*.022,-.38+i*.075,.035,.09,(i-1)*.25)}],
+ ['Sandía','#2e7d32','🍉',g=>{for(let i=-2;i<3;i++)e(g,'#a5d66f',i*.045,1.785-Math.abs(i)*.012,-.28,.02,.6,.5,6)}],
+ ['Vikingo','#8d8d95','🪓',g=>lados(s=>{p(g,'#f1e4c3',[s*.11,1.73,-.28],[s*.22,1.76,-.28],.035,.025);p(g,'#f1e4c3',[s*.22,1.76,-.28],[s*.24,1.88,-.28],.025,.004)})],
+ ['Rey','#d4af37','👑',g=>{for(let i=0;i<8;i++){const a=i*PI/4;cono(g,'#ffd23f',S(a)*.09,1.83,-.28+C(a)*.09,.025,.09);e(g,i%2?'#e11d48':'#2563eb',S(a)*.09,1.88,-.28+C(a)*.09,.012)}}],
+ ['Hélice','#d62828','🚁',g=>{p(g,'#ffd23f',[0,1.79,-.28],[0,1.88,-.28],.008);e(g,'#1565c0',.08,1.88,-.28,.03,3,.25,1);e(g,'#1b9e4b',-.08,1.88,-.28,.03,3,.25,1)}]],
+adorno:[['Canasta con flores','#b7813f','🧺',canasta],
+ ['Globos','#ef4444','🎈',g=>['#ef4444','#3b82f6','#facc15'].forEach((c,i)=>{const x=(i-1)*.18,y=1.75+(i%2)*.18;p(g,'#eeeeee',[0,.9,.55],[x,y,.75],.003);e(g,c,x,y+.1,.75,.11,1,1.25,1)})],
+ ['Banderín','#ff6a00','🚩',g=>{p(g,'#eeeeee',[0,.4,.65],[0,1.75,.8],.008);cono(g,'#ff6a00',0,1.68,.92,.09,.24,PI/2)}],
+ ['Ramo atrás','#ff5fa2','💐',g=>flores(g,.86,.62)],
+ ['Caja de pizza','#d62828','🍕',g=>{for(let i=0;i<3;i++)p(g,i==2?'#d62828':'#f3e2b8',[-.15,.8+i*.04,.62],[.15,.8+i*.04,.62],.02)}],
+ ['Timbre gigante','#ffd23f','🔔',g=>e(g,'#ffd23f',-.14,1.08,-.5,.08,1,.75,1)]],
+espalda:[['Alas de ángel','#ffffff','🪽',g=>lados(s=>{for(let i=0;i<4;i++)p(g,'#ffffff',[s*.08,1.34,-.05],[s*(.55-i*.07),1.65-i*.13,.18+i*.05],.035,.008)})],
+ ['Capa','#c1121f','🦸',g=>{for(let i=-3;i<4;i++)p(g,'#c1121f',[i*.045,1.4,-.14],[i*.085,1.22,.55],.028,.05)}],
+ ['Caparazón','#3f7d3a','🐢',g=>{e(g,'#3f7d3a',0,1.33,.02,.2,1,.7,1.25);for(let i=0;i<5;i++)e(g,'#a3b85a',(i%2?.08:-.08)*(i<4),1.46,-.1+i*.06,.045,1,.4,1)}],
+ ['Cohete','#c9ced6','🚀',g=>lados(s=>{p(g,'#c9ced6',[s*.09,1.25,.14],[s*.09,1.48,-.08],.06);cono(g,'#d62828',s*.09,1.53,-.13,.062,.1,-.8);cono(g,'#ff9f1c',s*.09,1.17,.21,.045,.18,2.35)})],
+ ['Guitarra','#b45309','🎸',g=>{e(g,'#b45309',-.05,1.3,.08,.13,1,.4,1);e(g,'#b45309',.03,1.38,0,.09,1,.4,1);p(g,'#4a2c12',[.03,1.4,0],[.28,1.68,-.18],.022)}]],
+amigo:[['Perrito salchicha','#a0612f','🐶',g=>{e(g,'#a0612f',0,1.03,-.75,.1);ojos(g,1.06,-.84,.04);e(g,'#222222',0,1.02,-.87,.025);lados(s=>e(g,'#6b3d1a',s*.1,1.04,-.74,.05,.5,1.5,1));p(g,'#8a5a28',[-.13,.9,-.75],[.13,.9,-.75],.08)}],
+ ['Loro al hombro','#16a34a','🦜',g=>{e(g,'#16a34a',.22,1.52,-.18,.07,1,1.4,1);e(g,'#ef4444',.22,1.65,-.2,.048);cono(g,'#facc15',.22,1.64,-.26,.022,.06,-PI/2);p(g,'#2563eb',[.22,1.46,-.14],[.22,1.33,.02],.025,.008)}],
+ ['Patito de hule','#ffd200','🦆',g=>{e(g,'#ffd200',0,1.09,-.56,.065,1,.8,1.2);e(g,'#ffd200',0,1.17,-.6,.045);cono(g,'#ff7a00',0,1.16,-.66,.022,.06,-PI/2);ojos(g,1.18,-.64,.022)}],
+ ['Fantasmita','#f8fafc','👻',g=>{e(g,'#f8fafc',.6,1.6,0,.15);cono(g,'#f8fafc',.6,1.43,0,.15,.28,PI);lados(s=>e(g,'#111111',.6+s*.05,1.63,-.14,.022))}],
+ ['Abejita','#facc15','🐝',g=>{e(g,'#facc15',-.55,1.65,-.2,.09,1,1,1.4);aro(g,'#111111',-.55,1.65,-.2,.09,.018,0);lados(s=>e(g,'#dbeafe',-.55+s*.08,1.76,-.18,.065,1,.25,.7));ojos(g,1.67,-.32,.001)}]]};
+const grupos={adorno:gA,espalda:gE,amigo:gM},dib={};
+for(const c in NUEVO){if(c!='casco'){TIENDA[c]=[{nom:'Nada',a:'#cbd5e1',ico:'🚫',precio:0}];if(J.usa[c]==null)J.usa[c]=0;if(!J.mios.includes(c+0))J.mios.push(c+0);
+    const b=$('t-lentes').cloneNode();b.id='t-'+c;b.textContent={adorno:'Adornos',espalda:'Espalda',amigo:'Compañero'}[c];b.onclick=()=>abrir(c);$('t-casco').parentNode.appendChild(b)}
+  NUEVO[c].forEach(([nom,a,ico,f],i)=>TIENDA[c].push({nom,a,ico,f,d:2,precio:40+i*15}))}
+[['Abuelita con canasta','#9fd8cb','👵',g=>{canasta(g);lados(s=>aro(g,'#f3e2b8',0,.37,s*.6,.39,.025,0));gB.children.slice(-2).forEach(o=>o.rotation.y=PI/2);p(g,'#8a5a32',[-.09,.95,.2],[.09,.95,.2],.045)}],
+ ['Algodón de azúcar','#f9a8d4','🍭',g=>flores(g,1.04,-.54)]].forEach(([nom,a,ico,f])=>TIENDA.bici.push({nom,a,b:0,d:0,kg:0,cda:0,precio:220,niv:1,ico,f}));
+[['Esmoquin','#111111','#ffffff',1],['Abeja','#ffd200','#111111',3],['Vaca','#ffffff','#111111',4],['Fresa','#e11d48','#fde68a',4],['Galaxia','#1e1b4b','#f0abfc',5],['Pijama','#bfdbfe','#f9a8d4',2]].forEach(([nom,a,b,d],i)=>TIENDA.ropa.push({nom,a,b,d,precio:60+i*15}));
+const limpia=g=>{while(g.children.length)g.remove(g.children[0])};
+const v0=vestir;vestir=(c,i)=>{const o=TIENDA[c][i];if(!o)return;
+  if(grupos[c]){limpia(grupos[c]);if(o.f)o.f(grupos[c]);return}
+  v0(c,i);if(c=='bici'){limpia(gB);if(o.f)o.f(gB)}if(c=='casco'&&o.f)o.f(casq)};
+const m0=mini;mini=(c,i)=>{const o=TIENDA[c][i];if(!o.ico)return m0(c,i);if(dib[c+i])return dib[c+i];
+  const cv=document.createElement('canvas');cv.width=200;cv.height=140;const x=cv.getContext('2d');x.fillStyle=o.a+'55';x.beginPath();x.arc(100,70,66,0,7);x.fill();
+  x.font='78px serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText(o.ico,100,75);return dib[c+i]=cv.toDataURL()};
+const tabs=$('t-casco').parentNode;tabs.style.cssText+=';display:flex;overflow-x:auto;flex-shrink:0;touch-action:pan-x';
+for(const b of tabs.children)b.style.flexShrink=0;
+vestirTodo()}
+// ---------- módulo 2: rutas inspiradas en lugares reales ----------
+// puntos [km, altitud en m]: perfiles aproximados, no son datos GPS
+for(const[nom,tema2,dif,roce,aire,q] of[
+ ['Valle de Bravo','valle','Media',.005,1,[[0,0],[3,20],[5,10],[8,170],[10,90],[13,110],[15,40],[18,0]]],
+ ['Nevado de Toluca','nevado','Muy difícil',.0055,3,[[0,0],[4,200],[8,480],[10,540],[14,850],[18,1100]]],
+ ['Los Cabos','cabos','Media',.0048,3.5,[[0,0],[3,45],[5,5],[8,60],[11,10],[14,70],[17,15],[20,0]]],
+ ['Alpes Franceses','alpes','Muy difícil',.0045,1.5,[[0,0],[3,90],[7,420],[9,470],[13,800],[17,1080],[19,1000],[21,1150]]],
+ ['Dolomitas','dolomitas','Difícil',.0045,2,[[0,0],[5,430],[8,250],[13,700],[16,480]]],
+ ['Bosques de Europa','europa','Media',.0045,.6,[[0,0],[3,90],[5,40],[8,160],[11,60],[13,110],[15,0]]]]){
+  const tramo=m=>{let i=1;while(i<q.length-1&&m>q[i][0]*1000)i++;const[a,h]=q[i-1],[b,k]=q[i],L=(b-a)*1000;return[h,k-h,L,Math.max(0,Math.min(1,(m-a*1000)/L))]};
+  const r={nom,tema2,dif,roce,aire,desc:dif,meta:q[q.length-1][0]*1000,paz:tema2=='cabos',
+    alt:m=>{const[h,d,,t]=tramo(m);return h+d*(1-C(PI*t))/2},pend:m=>{const[,d,L,t]=tramo(m);return 50*PI*d/L*S(PI*t)}};
+  RUTAS.push(r);const o=document.createElement('button');o.innerHTML=nom+'<br><small>'+dif+'</small>';o.onclick=()=>elegir(r);$('vrutas').appendChild(o)}
+// ---------- módulo 5: subidas cronometradas y superficies ----------
+for(const[nom,extra,tramos,q] of[
+ ['Subida La Peña',{subida:1,dif:'Cronoescalada',tema2:'valle'},[],[[0,0],[1.5,95],[3,220]]],
+ ['Subida Los Saucos',{subida:1,dif:'Cronoescalada',tema2:'europa'},[],[[0,0],[2,130],[3,150],[6,380]]],
+ ['Subida Puerto Final',{subida:1,dif:'Cronoescalada dura',tema2:'alpes'},[],[[0,0],[3,220],[5,390],[7,520],[10,800]]],
+ ['Camino de Grava',{dif:'Grava',tema2:'nevado'},[[1,4,'grava'],[6,9,'grava']],[[0,0],[3,60],[6,20],[9,90],[12,0]]],
+ ['Adoquines del Norte',{dif:'Adoquín',tema2:'europa'},[[1.5,3,'adoquin'],[5,6.5,'adoquin'],[8,9.5,'adoquin']],[[0,0],[4,40],[7,10],[11,0]]],
+ ['Brecha del Bosque',{dif:'Grava',tema2:'valle'},[[.3,7.7,'grava']],[[0,0],[2,50],[4,20],[6,80],[8,0]]],
+ ['Sendero del Desierto',{dif:'Grava larga',tema2:'cabos'},[[.3,13.7,'grava']],[[0,0],[3,30],[7,90],[10,40],[14,0]]]]){
+  const tramo=m=>{let i=1;while(i<q.length-1&&m>q[i][0]*1000)i++;const[a,h]=q[i-1],[b,k]=q[i],L=(b-a)*1000;return[h,k-h,L,Math.max(0,Math.min(1,(m-a*1000)/L))]};
+  const r={nom,...extra,tramos,desc:extra.dif,meta:q[q.length-1][0]*1000,roce:.0048,
+    alt:m=>{const[h,d,,t]=tramo(m);return h+d*(1-C(PI*t))/2},pend:m=>{const[,d,L,t]=tramo(m);return 50*PI*d/L*S(PI*t)}};
+  RUTAS.push(r);const o=document.createElement('button');o.innerHTML=nom+'<br><small>'+extra.dif+'</small>';o.onclick=()=>elegir(r);$('vrutas').appendChild(o)}
+// ---------- circuito del triatlón de Valle (recorrido aproximado) ----------
+{const V=[[0,0],[2,10],[5.5,150],[7,135],[8,165],[11,25],[14,35],[16,80],[18,20],[20,0]];
+for(const[nom,vueltas]of[['Triatlón Valle · Sprint',1],['Triatlón Valle · Olímpico',2]]){
+  const tramo=m=>{const k=m>=vueltas*20000?20:(m/1000)%20;let i=1;while(i<V.length-1&&k>V[i][0])i++;const[a,h]=V[i-1],[b,q]=V[i];return[h,q-h,(b-a)*1000,Math.max(0,Math.min(1,(k-a)/(b-a)))]};
+  const desc=vueltas*20+' km · '+(vueltas>1?'2 vueltas':'1 vuelta')+' · la loma y el descenso';
+  const r={nom,desc,dif:desc,tema2:'valle',meta:vueltas*20000,roce:.0048,
+    alt:m=>{const[h,d,,t]=tramo(m);return h+d*(1-C(PI*t))/2},pend:m=>{const[,d,L,t]=tramo(m);return 50*PI*d/L*S(PI*t)}};
+  RUTAS.push(r);const o=document.createElement('button');o.innerHTML=nom+'<br><small>'+desc+'</small>';o.onclick=()=>elegir(r);$('vrutas').appendChild(o)}}
+// ---------- tarjetas de rutas con vista previa ----------
+{const css=document.createElement('style');css.textContent='#vrutas>button.ruta{display:inline-block!important;vertical-align:top;width:calc(50% - 10px)!important;margin:5px!important;padding:0!important;overflow:hidden;border:1px solid #ffffff30!important;border-radius:18px;background:#17304f;color:#fff;text-align:left}.ruta img{display:block;width:100%}.ruta div{padding:8px 12px 12px;font-size:18px;font-weight:700}.ruta small{display:block;font-size:13px;font-weight:400;margin-top:3px}@media(max-width:900px){#vrutas>button.ruta{width:calc(100% - 10px)!important}}';document.head.appendChild(css);
+const vista3=r=>{const cv=document.createElement('canvas');cv.width=400;cv.height=220;const x=cv.getContext('2d'),n=r.nom;
+  const pol=(c,q)=>{x.fillStyle=c;x.beginPath();q.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.fill()};
+  const noche=/Noct/.test(n)||r.ciudad,mar=r.paz||/Brisa|Mar|Playa|Costa/.test(n),monte=/Alpes|Dolom|Nevado|Cumbre|Puerto|Montañ|Valle|Volc|Sierra/.test(n),bosque=/Bosque|Selva|Valle|Lago/.test(n);
+  const cielo=x.createLinearGradient(0,0,0,130);cielo.addColorStop(0,noche?'#0b1437':'#4aa8ec');cielo.addColorStop(1,noche?'#4a3b78':'#cfeaff');x.fillStyle=cielo;x.fillRect(0,0,400,220);
+  x.fillStyle=noche?'#f5f3d0':'#fff3a0';x.beginPath();x.arc(340,38,18,0,7);x.fill();
+  if(monte){pol('#6d7f9c',[[0,130],[90,45],[190,130]]);pol('#566886',[[110,130],[240,25],[380,130]]);pol('#fff',[[217,45],[240,25],[267,45],[252,40],[240,50],[228,40]])}
+  x.fillStyle=mar?'#bfae8c':noche?'#1f2a44':'#6fae4a';x.fillRect(0,120,400,100);
+  if(mar){x.fillStyle='#1f88b0';x.fillRect(0,112,170,55)}else if(/Lago/.test(n)){x.fillStyle='#2f8fc4';x.fillRect(0,125,150,30)}
+  if(r.ciudad||/Ciudad/.test(n))for(let i=0;i<14;i++){const h=35+(i*37)%60,a=i*30;x.fillStyle='#1b2340';x.fillRect(a,122-h,24,h);x.fillStyle='#ffd23f';for(let y=128-h;y<116;y+=13)x.fillRect(a+5+(y+i)%2*8,y,5,6)}
+  else if(bosque||!mar)for(let i=0;i<9;i++){const a=(i<5?i*28:250+(i-5)*40),b=135+(i*23)%30;pol(i%2?'#23633a':'#2f7d45',[[a-14,b],[a,b-42],[a+14,b]])}
+  if(mar)for(const a of[320,370]){x.fillStyle='#8a5a32';x.fillRect(a,100,6,60);for(const d of[-28,-12,12,28])pol('#2e9e5b',[[a+3,100],[a+d,112],[a+d/2,92]])}
+  pol('#3f413c',[[188,120],[212,120],[330,220],[70,220]]);x.strokeStyle='#ffd23f';x.lineWidth=4;x.setLineDash([12,10]);x.beginPath();x.moveTo(200,122);x.lineTo(200,220);x.stroke();
+  return cv.toDataURL()};
+for(const b of document.querySelectorAll('#vrutas>button')){const r=RUTAS.find(q=>b.firstChild&&q.nom==b.firstChild.textContent);if(!r)continue;
+  let max=0,sube=0;const pts=[],paso=r.meta/200;
+  for(let i=0;i<=200;i++){const d=i*paso,s=r.pend(d);max=Math.max(max,s);if(i<200)sube+=Math.max(0,r.pend(d+paso/2))*paso/100;pts.push(r.alt(d))}
+  const lo=Math.min(...pts),hi=Math.max(...pts),esc=Math.max(hi-lo,120);
+  const perfil=pts.map((h,i)=>i+','+(44-(h-lo)/esc*40).toFixed(1)).join(' ');
+  b.className='ruta';b.innerHTML='<img alt="" src="'+vista3(r)+'"><div>'+r.nom+'<small>'+(r.dif?r.dif+' · ':'')+(r.meta/1000).toFixed(r.meta%1000?1:0)+' km · inclinación máx. '+max.toFixed(1)+' % · subes '+Math.round(sube)+' m</small><svg viewBox="0 0 200 46" preserveAspectRatio="none" style="width:100%;height:46px"><polygon points="0,46 '+perfil+' 200,46" fill="#ffd23f55"/><polyline points="'+perfil+'" fill="none" stroke="#ffd23f" stroke-width="2"/></svg></div>'}}
 // ---------- revisión de la partida guardada ----------
 for(const c in J.usa)if(TIENDA[c]&&!TIENDA[c][J.usa[c]])J.usa[c]=0;
 for(const k of['monedas','km','seg','metas','wins','subida'])if(J[k]!=null&&!Number.isFinite(J[k]))J[k]=0;
 // ---------- cámaras y rendimiento estable ----------
-{const VISTAS=['Tercera persona','Manubrio','Lateral','Aérea'];let cual=0,antes=performance.now(),cuadros=0,suma=0;
+{const VISTAS=['Tercera persona','Manubrio','Lateral','Aérea','Cinemática'];let cual=0,antes=performance.now(),cuadros=0,suma=0;
 try{cual=+localStorage.getItem('camara')||0}catch(e){}
 const b=document.createElement('button');b.id='camara';b.textContent='🎥 '+VISTAS[cual];$('pie').appendChild(b);
 b.onclick=()=>{cual=(cual+1)%VISTAS.length;b.textContent='🎥 '+VISTAS[cual];try{localStorage.setItem('camara',cual)}catch(e){}};
@@ -1330,16 +1493,394 @@ const pintarEscena=R.render.bind(R);
 R.render=(escena,c)=>{if(c===cam&&elegida&&!enTienda&&$('menu').style.display=='none'){
     if(cual==1){cam.position.set(0,1.69,-.46);cam.lookAt(lat(-14),piso(-14)+.8,-14)}
     if(cual==2){cam.position.set(4.2,1.5,.2);cam.lookAt(0,1,-.3)}
-    if(cual==3){cam.position.set(2,8,8);cam.lookAt(lat(-10),piso(-10),-10)}}
+    if(cual==3){cam.position.set(2,8,8);cam.lookAt(lat(-10),piso(-10),-10)}
+    if(cual==4){const t=performance.now()/1000,toma=Math.floor(t/9)%3,u=t%9/9;
+      if(toma==0){const a=-.9+u*1.8;cam.position.set(S(a)*4.5,1.4+u,C(a)*4.5);cam.lookAt(0,1,-.5)}
+      else if(toma==1){cam.position.set(2.6-u,.55+u*.4,-4.5+u*2);cam.lookAt(0,1,0)}
+      else{cam.position.set(-3.5+u*2,3+u*3,5+u*2);cam.lookAt(lat(-8),piso(-8)+.5,-8)}}}
+  const rodando=c===cam&&elegida&&!enTienda&&$('menu').style.display=='none',fov=rodando?60+Math.min(velocidad,60)*.14:60;
+  if(c===cam&&Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*.08;cam.updateProjectionMatrix()}
   const ahora=performance.now(),d=ahora-antes;antes=ahora;
-  if(d<200){suma+=d;if(++cuadros==120){const px=R.getPixelRatio();if(suma/cuadros>25&&px>1){R.setPixelRatio(Math.max(1,px-.25));ajustar()}cuadros=suma=0}}
+  if(d<200){suma+=d;if(++cuadros==120){const px=R.getPixelRatio();if(suma/cuadros>25&&px>1&&$('calidad').value!=='2.0'){R.setPixelRatio(Math.max(1,px-.25));ajustar()}cuadros=suma=0}}
   pintarEscena(escena,c)};
-const css=document.createElement('style');css.textContent='#camara{order:6;grid-column:1/-1}@media(orientation:landscape) and (min-width:900px){#pie{grid-template-columns:repeat(6,1fr);max-width:920px}#estado{order:0}#probar{grid-column:span 1}#camara{grid-column:span 1}#pie button{min-height:60px;font-size:17px}#datos b{font-size:44px}#menu .fila{grid-template-columns:repeat(5,1fr)}#tienda{width:440px!important}}';
+const css=document.createElement('style');css.textContent='@media(orientation:landscape) and (min-width:900px){#datos b{font-size:44px}#menu .fila{grid-template-columns:repeat(5,1fr)}#tienda{width:440px!important}}';
 document.head.appendChild(css)}
 // ---------- ciclista y bici sin tanto brillo ----------
 yo.traverse(o=>{const m=o.material;if(!m||m.roughness===undefined)return;
   m.roughness=Math.max(m.roughness,.75);m.metalness=Math.min(m.metalness,.15);m.envMapIntensity=.25;m.needsUpdate=true});
+// ---------- módulo 1: entrenamiento (vatios, zonas, prueba FTP) ----------
+{const ZONAS=[['Recuperación',0,.55,'#9ca3af'],['Resistencia',.55,.75,'#3b82f6'],['Tempo',.75,.9,'#22c55e'],['Umbral',.9,1.05,'#facc15'],['VO2 máx',1.05,1.2,'#f97316'],['Anaeróbico',1.2,1.5,'#ef4444'],['Sprint',1.5,9,'#a855f7']];
+const zona=w=>Math.max(0,ZONAS.findIndex(z=>w/ftp<z[2]));
+let datos=[],suma=0,max=0,ult=0,test=null;
+const cv=document.createElement('canvas');cv.width=360;cv.height=200;cv.style.cssText='position:fixed;right:12px;top:calc(188px + env(safe-area-inset-top));width:180px;height:100px;background:#07131fcc;border-radius:10px;display:none;z-index:2';document.body.appendChild(cv);const x=cv.getContext('2d');
+const fin=document.createElement('button');fin.textContent='Terminar prueba';fin.style.cssText='position:fixed;right:12px;top:calc(296px + env(safe-area-inset-top));width:180px;padding:10px;display:none;z-index:3;background:#ffd23f;color:#0c1b2e;border:0;border-radius:10px;font-weight:700';document.body.appendChild(fin);
+const dibuja=()=>{x.clearRect(0,0,360,200);const tope=Math.max(ftp*1.3,...datos.map(d=>d));
+  datos.forEach((w,i)=>{x.fillStyle=ZONAS[zona(w)][3];const h=w/tope*115;x.fillRect(i*2,200-h,2,h)});
+  x.fillStyle='#fff';x.font='bold 22px sans-serif';const z=zona(potencia);
+  x.fillText('Z'+(z+1)+' '+ZONAS[z][0],10,26);x.fillText('Prom '+(ult?Math.round(suma/ult):0)+' · Máx '+Math.round(max),10,54);
+  if(test)x.fillText('Objetivo '+meta2+' W',10,80)};
+const objetivoBase=objetivo;objetivo=t=>test?(t<300?ftp*.5:ftp*.5+Math.max(10,Math.round(ftp*.08))*(1+Math.floor((t-300)/60)))/ftp:objetivoBase(t);
+const limpia=()=>{datos=[];suma=max=ult=0;test=null};
+const elegirM=elegir;elegir=q=>{limpia();elegirM(q)};
+const inicioM=inicio;inicio=()=>{limpia();inicioM()};
+const PLANA={nom:'Prueba FTP',desc:'',meta:100000,pend:()=>0,alt:()=>0};
+const capa=document.createElement('div');capa.style.cssText='position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000b';document.body.appendChild(capa);
+const dialogo=(texto,botones)=>{capa.innerHTML='<div style="background:#0c1b2e;color:#fff;border-radius:18px;padding:22px;max-width:340px;margin:16px;text-align:center;line-height:1.5"><p>'+texto+'</p></div>';
+  for(const[t,f]of botones){const b=document.createElement('button');b.textContent=t;b.style.cssText='margin:6px;padding:12px 18px;border:0;border-radius:10px;background:#ffd23f;color:#0c1b2e;font-weight:700';b.onclick=()=>{capa.style.display='none';if(f)f()};capa.firstChild.appendChild(b)}capa.style.display='flex'};
+const terminar=()=>{if(!test)return;const mejor=test.mejor,real=!test.sim;test=null;const nuevo=Math.round(mejor*.75);
+  if(!mejor)return dialogo('La prueba terminó antes de completar los 5 minutos de calentamiento y 1 minuto de escalones. Tu FTP no cambió.',[['Salir',inicio]]);
+  if(!real)return dialogo('Simulación: saldría un FTP de '+nuevo+' W. No se guarda porque no hubo datos del rodillo.',[['Salir',inicio]]);
+  dialogo('Tu mejor minuto: '+Math.round(mejor)+' W<br>FTP estimado: <b>'+nuevo+' W</b> (antes '+ftp+' W)',[['Guardar FTP',()=>{ftp=Math.min(500,Math.max(50,nuevo));$('ftp').value=ftp;try{localStorage.setItem('ftp',ftp)}catch(e){}J.test={f:new Date().toLocaleDateString('es'),w:ftp};guardar();inicio()}],['No guardar',inicio]])};
+fin.onclick=terminar;
+const boton=document.createElement('button');boton.textContent='⚡ Prueba FTP (por escalones)';boton.style.cssText='display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:14px;background:#ffd23f;color:#0c1b2e;font-weight:700';
+boton.onclick=()=>dialogo('5 min suaves y luego la carga sube cada minuto. Pedalea hasta que ya no puedas. Con control de resistencia el rodillo ajusta los vatios; sin él, sigue tú el objetivo.',[['Empezar',()=>{const antes=$('modo').value;$('modo').value='entreno';elegir(PLANA);$('modo').value=antes;$('menu').style.display='none';for(const i of['datos','perfil','pie'])$(i).style.visibility='visible';test={ult:[],mejor:0,bajo:0,sim:false}}],['Cancelar']]);
+$('vrutas').querySelector('h2').after(boton);
+alActualizar(()=>{const listo=elegida&&!enTienda&&$('menu').style.display=='none';cv.style.display=listo?'block':'none';fin.style.display=listo&&test?'block':'none';
+  if(!listo||Math.floor(segundos)<=ult)return;
+  const w=Math.max(0,potencia);ult++;suma+=w;max=Math.max(max,w);datos.push(w);if(datos.length>180)datos.shift();
+  if(conectado&&max>(J.pmax||0)){J.pmax=Math.round(max);if(ult%10==0)guardar()}
+  if(test){if(!conectado)test.sim=true;
+    if(segundos>300){test.ult.push(w);if(test.ult.length>60)test.ult.shift();if(test.ult.length==60)test.mejor=Math.max(test.mejor,test.ult.reduce((a,b)=>a+b)/60);
+      test.bajo=w<meta2*.6?test.bajo+1:0;if(test.bajo>=15){terminar();return}}}
+  dibuja()});
+const progresoM=progreso;progreso=()=>{progresoM();$('extra').innerHTML+='<p><b>Tus zonas (FTP '+ftp+' W)</b><br>'+ZONAS.map((z,i)=>'<span style="color:'+z[3]+'">●</span> Z'+(i+1)+' '+z[0]+': '+(i==6?'más de '+Math.round(ftp*1.5):Math.round(ftp*z[1])+'–'+Math.round(ftp*z[2]))+' W').join('<br>')+'</p><p>Potencia máxima: '+(J.pmax||'--')+' W<br>Última prueba FTP: '+(J.test?J.test.w+' W ('+J.test.f+')':'sin hacer')+'</p>'}}
+// ---------- módulo 2: paisajes propios y puentes ----------
+{const K={},m=c=>K[c]||(K[c]=M(c,.85)),hechos={};
+const caja=new THREE.BoxGeometry(1,1,1),cil=new THREE.CylinderGeometry(1,1,1,7),cono=new THREE.ConeGeometry(1,1,7),esf=new THREE.DodecahedronGeometry(1,1);
+const p=(g,geo,c,x,y,z,sx,sy,sz)=>{const o=malla(geo,m(c),x,y,z,g);o.scale.set(sx,sy,sz);o.castShadow=false;return o};
+const casa=(g,muro,techo,alto=2.2)=>{p(g,caja,muro,0,alto/2,0,3,alto,3);p(g,cono,techo,0,alto+.7,0,2.7,1.4,2.7).rotation.y=PI/4;p(g,caja,'#4a2c12',-1.52,.6,0,.05,1.2,.7)};
+const unir=partes=>{const o=new THREE.BufferGeometry();for(const k of['position','normal']){const v=[];partes.forEach(q=>{const a=(q.index?q.toNonIndexed():q).attributes[k].array;for(let i=0;i<a.length;i++)v.push(a[i])});o.setAttribute(k,new THREE.Float32BufferAttribute(v,3))}return o};
+// pino de cuatro pisos con bordes irregulares (mismo tamaño que el cono anterior)
+const pinoG=unir([0,1,2,3].map(i=>{const g=new THREE.ConeGeometry(1.08-i*.2,.4,13,1).toNonIndexed(),v=g.attributes.position;
+  for(let k=0;k<v.count;k++){const x=v.getX(k),z=v.getZ(k);if(v.getY(k)<0&&(x||z)){const a=Math.atan2(z,x),f=1+.18*Math.sin(a*6.5+i*2);v.setX(k,x*f);v.setZ(k,z*f);v.setY(k,v.getY(k)-.04*Math.sin(a*4+i))}}
+  g.translate(0,-.3+i*.2,0);g.computeVertexNormals();return g}));
+const copaG=unir([[0,0,0,.85],[.6,-.2,.2,.6],[-.6,-.15,-.15,.65],[.05,.6,0,.6],[0,-.2,.6,.55],[.1,-.1,-.6,.55]].map(([x,y,z,r])=>new THREE.IcosahedronGeometry(r,1).translate(x,y,z)));
+const roble=(g,c)=>{p(g,cil,'#6b4a2f',0,1.2,0,.18,2.4,.18);p(g,copaG,c,0,3.1,0,1.4,1.3,1.4)};
+const TEMAS={
+ valle:{suelo:'#b8d98a',seco:false,cada:(g,i)=>i%3?casa(g,i%2?'#f7f3ea':'#f1e3c6','#b4472b'):(roble(g,'#3f7d3a'),p(g,esf,'#d6338a',-1,.5,1,.8,.6,.8)),
+   lejos:g=>{for(let i=0;i<6;i++){const x=-22-i*9,z=-40-i*31;p(g,cono,i%2?'#ffffff':'#ffd23f',x,1.9,z,1.1,3.6,.12);p(g,caja,'#8a3b12',x,-.2,z,2.4,.5,.9)}}},
+ nevado:{suelo:'#c9b98c',seco:true,nieve:true,cada:(g,i)=>{p(g,esf,i%2?'#77706a':'#8d847a',0,.4,0,1+i%3*.5,.8,1.2);if(i%4==0)p(g,cil,'#d62828',-2,.9,0,.08,1.8,.08)},
+   lejos:g=>{p(g,cono,'#6f6259',35,35,-300,120,80,60);p(g,cono,'#f4f7fb',35,64,-298,36,24,20)}},
+ cabos:{suelo:'#bfae8c',cada:(g,i)=>{if(i%2){p(g,cil,'#3f7d45',0,1.5,0,.25,3,.25);p(g,cil,'#3f7d45',.5,1.8,0,.15,1.4,.15)}else p(g,esf,'#b98560',1,.5,0,1.4,1,1.2)},
+   lejos:g=>{for(const x of[-55,-38])p(g,esf,'#c4906a',x,4,-170,5,11,6);p(g,caja,'#c4906a',-46.5,12,-170,17,4,6)}},
+ alpes:{suelo:'#a6d97a',seco:true,nieve:true,cada:(g,i)=>i%4==0?casa(g,'#9a6a43','#4a4f59'):(p(g,cil,'#5a3b22',0,.4,0,.16,.8,.16),p(g,pinoG,'#2f6b43',0,2.7,0,1.3,4.6,1.3)),
+   lejos:g=>{for(const[x,h]of[[-110,90],[-20,60],[95,110]]){p(g,cono,'#71809c',x,h/2,-320,h*.8,h,40);p(g,cono,'#ffffff',x,h*.84,-318,h*.26,h*.33,14)}}},
+ dolomitas:{suelo:'#b9d488',seco:true,cada:(g,i)=>i%3?(p(g,cil,'#5a3b22',0,.3,0,.14,.6,.14),p(g,pinoG,'#3a6b3f',0,2.1,0,1.15,3.5,1.15)):p(g,esf,'#d8c3ad',1,.6,0,1.2,1,1),
+   lejos:g=>{for(let i=0;i<11;i++){const x=-150+i*30,h=55+(i*37)%50,o=malla(pico(h*.48,h,i*2.3),rocaM,x,h/2-3,-300-(i%3)*15,g);o.castShadow=false}}},
+ europa:{suelo:'#8fbf63',seco:true,cada:(g,i)=>{roble(g,['#3f7d3a','#5a8f36','#c98a2b'][i%3]);if(i%2)p(g,caja,'#9b948a',-2.2,.35,0,.5,.7,5)}}};
+function zPuente(){return((metros+750)%1500)-1440}
+function hayPuente(){return !!ruta&&elegida&&!enTienda&&ruta.nom!='Prueba FTP'&&$('menu').style.display=='none'&&zPuente()>-220}
+function enPuente(z){return hayPuente()&&Math.abs(z-zPuente())<17}
+var puente=new THREE.Group();E.add(puente);puente.visible=false;
+const tablero=[];
+for(let o=-34;o<=34;o+=2){const g=new THREE.Group();puente.add(g);const muro=[];
+  for(const s of[-1,1]){p(g,caja,'#c9c1b4',s*3.75,.55,0,.3,.18,2.1);p(g,caja,'#8d857a',s*3.75,.25,0,.22,.5,.22);
+    if(Math.abs(o)>11||o%6==0)muro.push(p(g,caja,Math.abs(o)>11?'#a0917c':'#7d7367',s*3.6,0,0,.5,1,Math.abs(o)>11?2.1:1))}
+  tablero.push({g,o,muro})}
+const rios=[-1,1].map(s=>{const q=p(puente,caja,'#10486b',s*23.7,.03,0,39,.04,22);q.receiveShadow=false;return q}),
+  cauce=p(puente,caja,'#10486b',0,.02,0,8.4,.04,22);
+var ponerPuente=function(){const zp=zPuente();
+  tablero.forEach(({g,o,muro})=>{const z=zp+o,h=joroba(metros-z);g.position.set(lat(z),via(z),z);g.rotation.x=Math.atan((via(z-1)-via(z+1))/2);
+    muro.forEach(w=>{w.visible=h>.2;w.scale.y=h;w.position.y=-h/2-.03})});
+  rios.concat(cauce).forEach(q=>{q.position.x=(q.userData.x??=q.position.x)+lat(zp);q.position.y=piso(zp)+.03;q.position.z=zp;q.rotation.x=Math.atan(pend(metros-zp)/100)})};
+const armar=n=>{if(hechos[n])return hechos[n];const t=TEMAS[n],cerca=[],lejos=new THREE.Group();E.add(lejos);
+  for(let i=0;i<24;i++){const g=new THREE.Group();E.add(g);t.cada(g,i);// todo del lado derecho: el izquierdo es del mar
+    cerca.push({g,x:8+(i*7)%13,z:i*210/24})}
+  if(t.lejos)t.lejos(lejos);lejos.traverse(o=>{if(o.isMesh&&o.position.z<-200){o.material=o.material.clone();o.material.fog=false}});return hechos[n]={cerca,lejos}};
+const playa=suelos[3],orig={f:fondo.material.color.getHex(),y:fondo.position.y,p:playa.material.color.getHex()};
+let activo=null,movido=false;
+const apagar=()=>{for(const h of Object.values(hechos)){h.lejos.visible=false;h.cerca.forEach(c=>c.g.visible=false)}puente.visible=false;
+  if(movido){fondo.material.color.setHex(orig.f);fondo.position.y=orig.y;playa.material.color.setHex(orig.p);agua.visible=true;campo.material.color.set('#ffffff');movido=false}};
+const elegirP=elegir;elegir=r=>{apagar();activo=null;elegirP(r);if(r.aire&&$('clima').value=='sol')viento=r.aire*(Math.random()<.4?-1:1);activo=r};
+const inicioP=inicio;inicio=()=>{apagar();activo=null;inicioP()};
+alActualizar(()=>{if(!activo||activo!==ruta||!elegida||enTienda||$('menu').style.display!='none'){apagar();return}
+  const n=ruta.tema2,t=n&&TEMAS[n];
+  // puente cada 1.5 km en las rutas nuevas (no en costa)
+  const zp=((metros+750)%1500)-1500+60;puente.visible=!!t&&n!='cabos'&&zp>-220;
+  if(!t)return;movido=true;const h=armar(n);h.lejos.visible=true;
+  for(const c of h.cerca){const z=10-rm((c.z-metros)/210)*210;c.g.visible=!(puente.visible&&Math.abs(z-zp)<18);c.g.position.set(c.x+lat(z),piso(z),z)}
+  campo.material.color.set(t.suelo);
+  if(t.nieve)campo.material.color.lerp(new THREE.Color('#ffffff'),Math.max(0,(altura(metros)-bajo)/rango-.6)*2.5);})}
+// ---------- módulo 3: energía, niveles, pelotón y clasificación ----------
+var enPeloton=false;
+{const NOMBRES=['Rulo','Cabra','Flecha','Chispa','Compa'];
+const sel=(id,ops,def)=>{const s=document.createElement('select');s.id=id;for(const[v,t]of ops)s.add(new Option(t,v));let g=def;try{g=localStorage.getItem(id)||def}catch(e){}s.value=g;s.onchange=()=>{try{localStorage.setItem(id,s.value)}catch(e){}};$('modo').parentNode.append(' ',s);return s};
+const nivelR=sel('rivales',[['0.85','Rivales: principiante'],['1','Rivales: intermedio'],['1.12','Rivales: experto'],['1.22','Rivales: pro']],'1'),
+ conPel=sel('peloton',[['si','Con pelotón'],['no','Sin pelotón']],'si');
+const iaBase=ia;ia=(q,dt)=>{const niv=+nivelR.value,cap=ftp*25;if(q.e===undefined)q.e=cap;
+  let f=iaBase(q,dt);const g=pel&&Math.abs(pel.m-q.m)<14;if(g)q.reb=true;
+  if(q.ataque>0&&q.e<cap*.4){q.ataque=0;f-=.35}
+  if(q.reb&&!(q.ataque>0)&&ruta.meta-q.m>300)f-=.05;
+  if(q.e<=0)q.vacio=true;else if(q.e>cap*.3)q.vacio=false;
+  if(q.vacio)f=Math.min(f,.68);
+  if(segundos>0){const d=(f-.9)*ftp*dt;q.e=Math.max(0,Math.min(cap,q.e-(d>0?d:d*.5)))}
+  return f*niv};
+const colores=['#e11d48','#2563eb','#16a34a','#f59e0b','#7c3aed','#0891b2'];
+const modelo=()=>{yo.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(yo.matrixWorld).invert(),partes=new Map(),patas=[];
+  piernas.forEach(l=>Object.values(l).forEach(o=>{if(o&&o.isMesh)patas.push(o)}));
+  const ver=o=>{if(!o.visible||o.userData.extra)return;
+    if(o.isMesh&&!patas.includes(o)&&!Array.isArray(o.material)){const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
+      if(!partes.has(o.material))partes.set(o.material,[]);partes.get(o.material).push(g)}
+    o.children.forEach(ver)};ver(yo);
+  const unidas=[...partes].map(([mat,lista])=>{const g=new THREE.BufferGeometry();
+    for(const[k,t]of[['position',3],['normal',3],['uv',2],['color',3]]){if(k=='color'&&!lista.every(q=>q.attributes.color))continue;
+      const total=lista.reduce((n,q)=>n+q.attributes.position.count,0),v=new Float32Array(total*t);let i=0;
+      for(const q of lista){if(q.attributes[k])v.set(q.attributes[k].array,i);i+=q.attributes.position.count*t}g.setAttribute(k,new THREE.BufferAttribute(v,t))}
+    lista.forEach(q=>q.dispose());return{g,mat}});
+  return{unidas,patas}};
+const ciclista=(i,mod,ropas,cascos)=>{const g=new THREE.Group(),p=(geo,mat)=>{const o=malla(geo,mat,0,0,0,g);o.castShadow=false;return o};
+  for(const u of mod.unidas)p(u.g,u.mat===jersey?ropas[i%6]:u.mat===casco?cascos[(i+2)%6]:u.mat);
+  g.userData.patas=mod.patas.map(o=>{const c=p(o.geometry,o.material===jersey?ropas[i%6]:o.material);return{o,c}});return g};
+let pel=null;
+const tabla=document.createElement('div');tabla.style.cssText='position:fixed;left:10px;z-index:2;display:none;min-width:170px;padding:8px 12px;border-radius:12px;background:#07131fcc;color:#fff;font-size:13px;line-height:1.5;pointer-events:none';document.body.appendChild(tabla);
+const borrar=()=>{if(pel){pel.r.forEach(c=>E.remove(c.g));pel.sueltos.forEach(q=>q.dispose());pel=null}enPeloton=false;tabla.style.display='none'};
+const elegirI=elegir;elegir=q=>{borrar();elegirI(q);if((modo!='carrera'&&modo!='libre')||conPel.value!='si'||q.nom=='Prueba FTP')return;
+  const mod=modelo(),ropas=colores.map(c=>{const m=jersey.clone();m.map=null;m.color.set(c);return m}),cascos=colores.map(c=>{const m=casco.clone();m.color.set(c);return m});
+  pel={m:8,v:0,sueltos:[...mod.unidas.map(u=>u.g),...ropas,...cascos],r:Array.from({length:12},(_,i)=>{const g=ciclista(i,mod,ropas,cascos);E.add(g);return{g,x:[-2.3,-1.2,1.2,2.3][i%4]+(i%3-1)*.15,z:Math.floor(i/4)*2.4+(i%2)*.7}})}};
+const inicioI=inicio;inicio=()=>{borrar();inicioI()};
+let n=0;
+alActualizar(dt=>{const corre=(modo=='carrera'||modo=='libre')&&elegida&&!enTienda&&$('menu').style.display=='none';
+  if(pel){pel.r.forEach(c=>c.g.visible=false)}
+  if(!corre){tabla.style.display='none';enPeloton=false;return}
+  if(pel){const lider=Math.max(metros,...rivales.map(r=>r.m)),quedan=ruta.meta-pel.m;
+    const f=(quedan<1500?.92:lider-pel.m>60?.86:lider-pel.m<-20?.6:.72)*+nivelR.value;
+    if(segundos>0){pel.v=avanzar(pel.v,ftp*f,pend(pel.m),.22,dt);pel.m=Math.min(ruta.meta,pel.m+pel.v*dt)}
+    const rel=metros-pel.m;enPeloton=rel<3&&rel>-16;
+    pel.r.forEach((c,i)=>{const d=pel.m-c.z+Math.sin(segundos/6+i)*.8-metros;c.g.visible=d>-5&&d<150;
+      let x=c.x;if(Math.abs(d)<3&&Math.abs(x)<1.1)x=x<0?-1.5:1.5;c.g.position.set(x+lat(-d),via(-d),-d);
+      c.g.userData.patas.forEach(({o,c})=>{c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale)})})}
+  if(modo!='carrera'){tabla.style.display='none';return}
+  tabla.style.display='block';tabla.style.bottom=($('pie').offsetHeight+10)+'px';
+  if(n++%20)return;
+  const lista=[{n:'Tú',m:metros,yo:1},...rivales.map(r=>({n:NOMBRES[r.i]+' · '+TIPOS[r.i%5],m:r.m,e:r.vacio?' 🥵':r.ataque>0?' ⚡':r.e<ftp*10?' 😓':''}))].sort((a,b)=>b.m-a.m);
+  tabla.innerHTML=lista.map((c,i)=>'<div style="'+(c.yo?'color:#ffd23f;font-weight:700':'')+'">'+(i+1)+'. '+c.n+(c.e||'')+(c.yo?'':' '+(c.m>metros?'+':'−')+Math.round(Math.abs(c.m-metros))+' m')+'</div>').join('')+
+    (pel?'<div style="opacity:.75">Pelotón '+(enPeloton?'(vas a rueda)':(pel.m>metros?'+':'−')+Math.round(Math.abs(pel.m-metros))+' m')+'</div>':'')})}
+// ---------- módulo 5: árboles, bici, dirección, superficies y exploración ----------
+{ // copas con varias masas en vez de una sola bola
+for(const l of lotes){const g0=l.o.geometry;if(!g0.parameters||g0.parameters.radius!==1.5||g0.type!='IcosahedronGeometry')continue;
+  const partes=[[0,0,0,1.05],[.8,-.3,.2,.75],[-.75,-.2,-.3,.8],[.1,.75,-.1,.7],[-.2,-.35,.8,.65]].map(([x,y,z,r])=>new THREE.IcosahedronGeometry(r,1).translate(x,y,z));
+  const g=new THREE.BufferGeometry();for(const[k,t]of[['position',3],['normal',3],['uv',2]]){const v=[];partes.forEach(q=>v.push(...q.attributes[k].array));g.setAttribute(k,new THREE.Float32BufferAttribute(v,t))}l.o.geometry=g}
+// detalles de la bici: bidón, plato, cambio y ciclocomputador
+const metal=M('#b8bec8',.75),oscuro=M('#15171c',.75);
+malla(new THREE.CylinderGeometry(.038,.038,.19,12),M('#22c5e0',.75),0,.63,-.17,yo).rotation.x=-.65;
+malla(new THREE.CylinderGeometry(.025,.025,.04,10),oscuro,0,.72,-.235,yo).rotation.x=-.65;
+const plato=new THREE.Group();plato.position.set(.075,.42,0);yo.add(plato);
+for(let i=0;i<20;i++){const a=i*PI/10,d=malla(new THREE.BoxGeometry(.012,.025,.018),metal,0,S(a)*.132,C(a)*.132,plato);d.rotation.x=-a}
+for(const[y,z]of[[.3,.62],[.22,.58]])malla(new THREE.TorusGeometry(.028,.01,6,14),oscuro,.07,y,z,yo).rotation.y=PI/2;
+barra(oscuro,.012,V(.06,.37,.6),V(.07,.22,.58));
+malla(new THREE.BoxGeometry(.075,.022,.1),oscuro,0,1.035,-.55,yo);malla(new THREE.BoxGeometry(.055,.004,.07),M('#7dd3fc',.75,'#1d6f99'),0,1.048,-.55,yo);
+// dirección: rueda delantera, horquilla y manubrio giran juntos
+const direccion=new THREE.Group();direccion.position.set(0,.6,-.52);yo.add(direccion);yo.updateMatrixWorld(true);
+const box=new THREE.Box3(),centro=new THREE.Vector3(),propias=[];piernas.forEach(l=>Object.values(l).forEach(o=>propias.push(o)));
+for(const o of[...yo.children]){if(o===direccion||o===casq||o.userData.extra||propias.includes(o))continue;
+  box.setFromObject(o);if(box.isEmpty())continue;box.getCenter(centro);yo.worldToLocal(centro);if(centro.z<-.5&&centro.y<1.06)direccion.attach(o)}
+// superficies
+const camino=suelos[0].material,asfalto={map:camino.map,nor:camino.normalMap,color:camino.color.getHex()};
+const piedras=lienzo('#55524d','#8f8a80',0);{const c=piedras.image,x=c.getContext('2d');for(let j=0;j<16;j++)for(let i=0;i<9;i++){x.fillStyle=['#8f8a80','#7d786f','#a09a8e'][(i+j)%3];x.fillRect(i*32-(j%2)*16+2,j*16+2,28,12)}piedras.needsUpdate=true}
+if(asfalto.map){piedras.repeat.copy(asfalto.map.repeat)}
+const gravilla=lienzo('#9c855f','#9c855f',0);{const x=gravilla.image.getContext('2d');for(let i=0;i<2600;i++){x.fillStyle=['#7d6a4a','#b8a27a','#6b5a3d','#a8916a'][i%4];x.fillRect(Math.random()*254,Math.random()*254,2+Math.random()*4,2+Math.random()*3)}gravilla.needsUpdate=true}
+if(asfalto.map)gravilla.repeat.copy(asfalto.map.repeat);
+const playaM=suelos[3].material,arenas=[playaM,fondo.material];arenas.forEach(m=>{m.roughness=1;m.metalness=0;m.envMapIntensity=0;m.needsUpdate=true});
+var superficie='asfalto';
+let brillo;
+const SUP={asfalto:{roce:0},grava:{roce:.006,map:gravilla,salto:.007,n:'Grava'},adoquin:{roce:.004,map:piedras,salto:.012,n:'Adoquín'}};
+let actual='asfalto',miradores=0;
+const poner=t=>{if(t==actual)return;actual=t;superficie=t;const s=SUP[t];camino.map=s.map||asfalto.map;camino.normalMap=t=='asfalto'?asfalto.nor:null;
+  camino.color.set(s.color||(t=='adoquin'?'#a9a59d':asfalto.color));brillo??=[camino.roughness,camino.metalness,camino.envMapIntensity];[camino.roughness,camino.metalness,camino.envMapIntensity]=t=='grava'?[1,0,0]:brillo;camino.needsUpdate=true};
+$('modo').add(new Option('Modo exploración','explora'));
+const elegir5=elegir;elegir=r=>{poner('asfalto');miradores=0;const antes=$('modo').value;if(r.subida)$('modo').value='crono';elegir5(r);$('modo').value=antes};
+const inicio5=inicio;inicio=()=>{poner('asfalto');yo.position.y=0;direccion.rotation.y=0;inicio5()};
+const aviso=document.createElement('div');aviso.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(134px + env(safe-area-inset-top));padding:4px 14px;border-radius:20px;background:#ffd23f;color:#0c1b2e;font-weight:700;display:none;pointer-events:none';document.body.appendChild(aviso);
+alActualizar(()=>{if(!elegida||enTienda||$('menu').style.display!='none'){aviso.style.display='none';yo.position.y=0;direccion.rotation.y=0;return}
+  const km=metros/1000,c=km%1.8,ftpTest=ruta.nom=='Prueba FTP';
+  const tr=(ruta.tramos||[]).find(t=>km>=t[0]&&km<t[1])||(ftpTest||ruta.tramos&&ruta.tramos.length?null:c>=.3&&c<.7||c>=1.1&&c<1.5?[0,0,'adoquin']:null),t=tr?tr[2]:'asfalto';poner(t);
+  piedras.offset.y=gravilla.offset.y=(metros/4)%1;
+  aviso.style.display=tr?'block':'none';if(tr)aviso.textContent=SUP[t].n;
+  if(!ftpTest)crr=(ruta.roce||(ruta.ciudad?.004:ruta.paz?.005:.006))+(t=='grava'&&esGravel()?0:SUP[t].roce);
+  const s=performance.now()/1000;yo.position.y=tr&&velocidad>1?S(s*47)*(t=='grava'&&esGravel()?0:SUP[t].salto):0;
+  direccion.rotation.y=Math.max(-.13,Math.min(.13,-Math.atan(lat(-8)/8)*.6+(pend(metros)>4&&velocidad>1?S(s*3)*.035:0)));
+  if(modo=='explora'){const n=Math.floor((metros+1000)/2000);if(n>miradores){if(miradores&&conectado)premiar(5,'Mirador descubierto');miradores=n}
+    if(metros>ruta.meta-20){metros=0;miradores=0;altPrev=altura(0)}}});
+const progreso5=progreso;progreso=()=>{progreso5();$('extra').innerHTML+='<p><b>Tus subidas</b><br>'+RUTAS.filter(r=>r.subida).map(r=>r.nom+': '+(J['mejor'+r.nom]?reloj(J['mejor'+r.nom]):'sin marca')).join('<br>')+'</p>'}}
+alActualizar(()=>{pinos.concat(palmas).forEach(o=>{if(enPuente(o.position.z))o.position.y=-50});
+  puente.visible=hayPuente();if(puente.visible)ponerPuente()});
+// ---------- módulo 6: vida en las rutas ----------
+{const K={},m=c=>K[c]||(K[c]=M(c,.85)),todo=[];
+const caja=new THREE.BoxGeometry(1,1,1),bol=new THREE.SphereGeometry(1,10,8),pico=new THREE.ConeGeometry(1,1,4);
+const p=(g,geo,c,x,y,z,sx,sy,sz)=>{const o=malla(geo,m(c),x,y,z,g);o.scale.set(sx,sy,sz);o.castShadow=false;return o};
+const grupo=()=>{const g=new THREE.Group();g.visible=false;E.add(g);todo.push(g);return g};
+const tubo=new THREE.CylinderGeometry(.5,.42,1,10),torsoG=new THREE.CylinderGeometry(.52,.36,1,12);
+const ROPA=['#ef4444','#3b82f6','#facc15','#22c55e','#ec4899','#f97316'];
+// público con banderas
+const gente=Array.from({length:32},(_,i)=>{const g=grupo(),c=ROPA[i%6];
+  for(const x of[-.1,.1]){p(g,tubo,'#1f2937',x,.37,0,.15,.68,.16);p(g,bol,'#e5e7eb',x,.05,-.04,.09,.06,.14)}p(g,torsoG,c,0,1,0,.48,.62,.3);p(g,bol,c,0,1.29,0,.25,.1,.15);p(g,bol,['#2b1d14','#111111','#8a5a32','#d9b15c'][i%4],0,1.6,.02,.185,.13,.19);p(g,bol,i%3?'#c98d66':'#8d5a3b',0,1.5,0,.17,.18,.17);
+  for(const s of[-1,1])p(g,tubo,c,s*.3,1.38,0,.11,.5,.11).rotation.z=-s*.7,p(g,bol,i%3?'#c98d66':'#8d5a3b',s*.47,1.58,0,.065,.065,.065);if(i%4==0){p(g,caja,'#eeeeee',.48,1.9,0,.03,.8,.03);p(g,caja,ROPA[(i+2)%6],.72,2.15,0,.46,.3,.02)}
+  return{g,o:i*3.75,lado:i%2?1:-1,x:4.2+(i*7%5)*.22}});
+// animales del campo
+const animales=Array.from({length:12},(_,i)=>{const g=grupo(),t=i%4,[c,c2,e]=[['#f8fafc','#1f2937',1],['#eee7d8','#3f3a36',.7],['#a86f3d','#6b4423',.9],['#c58b4b','#4a2c12',.5]][t];
+  const a=new THREE.Group();g.add(a);a.scale.setScalar(e);p(a,bol,c,0,.85,0,.42,.4,.72);
+  for(const x of[-.25,.25])for(const z of[-.45,.45]){p(a,tubo,c2,x,.3,z,.14,.6,.14);p(a,bol,'#2a211c',x,.04,z,.09,.07,.11)}
+  p(a,tubo,c,0,1.05,-.6,.24,.45,.24).rotation.x=-.8;p(a,bol,c2,0,.82,.74,.07,t==0?.07:.28,.08);
+  const cab=new THREE.Group();cab.position.set(0,1.2,-.78);a.add(cab);p(cab,bol,t==1?c2:c,0,0,0,.23,.23,.3);
+  p(cab,bol,t==0?'#f4b6b6':'#d9c3a3',0,-.06,-.26,.14,.11,.12);for(const x of[-1,1]){p(cab,bol,'#111111',x*.17,.07,-.17,.04,.045,.04);p(cab,bol,c2,x*.25,.16,.04,.13,.06,.08).rotation.z=x*.5}
+  if(t==0){p(a,bol,c2,.3,.95,.1,.2,.22,.3);p(a,bol,c2,-.28,1,-.25,.2,.2,.24)}
+  if(t==2)for(const x of[-.15,.15])p(a,caja,c2,x,1.62,-.75,.04,.5,.04).rotation.z=-x*2;
+  return{g,cab,o:i*37+15,lado:i%3?1:-1,x:6.5+(i*11%8)}});
+// pueblos: casas y arco de banderines cada 2 km
+const pueblo=Array.from({length:10},(_,i)=>{const g=grupo(),alto=2.2+(i%3)*.5;
+  p(g,caja,['#f7f3ea','#f4c98b','#e8a598','#b9d4e8','#cfe3b0'][i%5],0,alto/2,0,3,alto,3.4);p(g,pico,'#a8432c',0,alto+.7,0,2.6,1.4,2.8).rotation.y=PI/4;
+  for(const z of[-.8,.8])p(g,caja,'#3b5b7a',-1.52,1.3,z,.05,.7,.6),p(g,caja,'#3b5b7a',1.52,1.3,z,.05,.7,.6);
+  return{g,d:Math.floor(i/2)*11,lado:i%2?1:-1}});
+const arco=grupo();for(const x of[-4,4])p(arco,caja,'#8a5a32',x,2.4,0,.2,4.8,.2);for(let i=0;i<17;i++)p(arco,pico,ROPA[i%6],-3.8+i*.475,4.5-S(i/16*PI)*.4,0,.18,-.4,.05);
+// túneles en las rutas de montaña
+const boveda=new THREE.CylinderGeometry(4.6,4.6,6.1,20,1,true,0,PI).rotateX(PI/2).rotateZ(PI/2),roca1=new THREE.MeshStandardMaterial({color:'#77706a',side:THREE.DoubleSide,roughness:1,emissive:'#1c1a18'});
+const aro=new THREE.TorusGeometry(4.8,.35,8,24,PI);
+const tunel=Array.from({length:6},(_,i)=>{const g=grupo();malla(boveda,roca1,0,0,0,g);p(g,bol,'#fff3b0',0,4.45,0,.22,.08,.22);
+  if(i==0)malla(aro,m('#5b544e'),0,0,3,g);if(i==5)malla(aro,m('#5b544e'),0,0,-3,g);return{g,d:i*6}});
+const globos=Array.from({length:3},(_,i)=>{const g=grupo();p(g,bol,ROPA[i*2],0,0,0,3,3.6,3);p(g,caja,'#8a5a32',0,-5,0,1,.8,1);return g});
+const pon=(g,d,x)=>{if(x&&enPuente(-d))return;g.visible=true;g.position.set(x+lat(-d),piso(-d),-d)};
+const cerca=(periodo,inicio)=>((inicio-metros+30)%periodo+periodo)%periodo-30; // metros hasta el siguiente
+alActualizar(()=>{todo.forEach(g=>g.visible=false);
+  if(!elegida||enTienda||$('menu').style.display!='none'||ruta.nom=='Prueba FTP')return;
+  const t=performance.now()/1000,ciudad=ruta.ciudad,monte=/nevado|alpes|dolomitas/.test(ruta.tema2||'')||ruta.subida;
+  const dp=cerca(2000,1000),hayPueblo=!ciudad&&dp<170,dt=cerca(3000,1500),hayTunel=monte&&dt<170;
+  const enTunel=d=>hayTunel&&d>dt-8&&d<dt+38,enPueblo=d=>hayPueblo&&d>dp-5&&d<dp+55;
+  if(hayPueblo){pueblo.forEach(c=>{const d=dp+c.d;pon(c.g,d,c.lado*(c.lado<0?7.2:8))});pon(arco,dp-4,0)}
+  if(hayTunel)tunel.forEach(c=>pon(c.g,dt+c.d,0));
+  gente.forEach(c=>{const d=((c.o-metros)%120+120)%120-10,s=metros+d;
+    if(enTunel(d)||!(pend(s)>4||enPueblo(d)||ruta.meta-s<150&&ruta.meta-s>-10))return;
+    pon(c.g,d,c.lado*c.x);c.g.rotation.y=c.lado*PI/2;c.g.position.y+=Math.abs(S(t*5+c.o))*(Math.abs(d)<25?.22:.05)});
+  if(!ciudad)animales.forEach(c=>{const d=((c.o-metros)%440+440)%440-20;if(d>180||enTunel(d)||enPueblo(d))return;
+    // del lado izquierdo solo hasta la orilla, para no pisar el agua
+    pon(c.g,d,c.lado<0?-(5+c.x%3):c.x);c.g.rotation.y=c.lado*1.2+S(t/4+c.o)*.5;c.cab.position.y=1.2-Math.max(0,S(t/2+c.o))*.55});
+  globos.forEach((g,i)=>{g.visible=!ciudad;const d=((i*170+90-metros*.3)%510+510)%510;g.position.set((i%2?1:-1)*(22+i*9),18+i*5+S(t/3+i)*1.5,-d)})})}
+// ---------- equipo gravel ----------
+TIENDA.ruedas.push({nom:'Gravel (no frena en grava)',tono:'#3a3f36',d:.5,kg:0,cda:0,precio:80,gravel:true});
+TIENDA.llantas.push({nom:'Gravel con tacos (no frena en grava)',tono:'#a9804f',d:0,kg:0,cda:0,precio:60,gravel:true});
+TIENDA.bici.push({nom:'Bici Gravel (no frena en grava)',a:'#5f7347',b:0,d:1,kg:0,cda:0,precio:150,gravel:true});
+function esGravel(){return['bici','ruedas','llantas'].some(c=>(TIENDA[c][J.usa[c]]||{}).gravel)}
+{const gomas=[];yo.traverse(o=>{const q=o.geometry&&o.geometry.parameters;if(o.material===goma&&q&&q.tube)gomas.push([o,o.geometry,new THREE.TorusGeometry(q.radius,q.tube*1.8,12,40)])});
+const antes=vestir;vestir=(c,i)=>{antes(c,i);gomas.forEach(([o,fina,ancha])=>o.geometry=esGravel()?ancha:fina)}}
+// ---------- peso y aerodinámica de bici y casco ----------
+TIENDA.bici.forEach(o=>{if(o.gravel){o.kg=.8;o.cda=.03}else if(o.f){o.kg=1.5;o.cda=.02}else if(!o.cda&&o.d){o.cda=o.d==2?-.012:-.006}});
+TIENDA.casco.forEach(o=>{[o.kg,o.cda]=o.f?[0,0]:o.d==1?[.05,-.01]:o.d==2?[.2,.01]:[-.05,0]});
+pieza=k=>['bici','casco','ruedas','llantas','manillar','sillin'].reduce((t,c)=>t+((TIENDA[c][J.usa[c]||0]||{})[k]||0),0);
+{const ficha=(o,ahorro)=>{const w=Math.round(ahorro*580*EFECTO);o.nom=o.nom.replace(/ \([+-]?[\d.]+ kg\)/,'')+' · '+(o.kg>0?'+':'')+o.kg+' kg · '+(w>0?'ahorra '+w+' W':w<0?'cuesta '+-w+' W':'aero normal')};
+TIENDA.bici.forEach(o=>ficha(o,.33-((o.d?.29:.33)+o.cda)));TIENDA.casco.forEach(o=>ficha(o,-o.cda))}
+vestirTodo();
+// ---------- gráficos: montañas rocosas ----------
+function pico(radio,alto,semilla){const g=new THREE.ConeGeometry(radio,alto,64,32),v=g.attributes.position,col=[],roca=new THREE.Color('#56606f'),sombra=new THREE.Color('#333a48'),nieve=new THREE.Color('#f3f7ff'),bruma=new THREE.Color('#9db9d6'),c=new THREE.Color();
+  for(let i=0;i<v.count;i++){const x=v.getX(i),y=v.getY(i),z=v.getZ(i),a=Math.atan2(z,x),h=y/alto+.5,
+    cresta=Math.abs(Math.sin(a*3+semilla))*.38+Math.abs(Math.sin(a*7+semilla*2+h*5))*.17+Math.sin(a*17+h*23)*.05,k=1+(cresta-.28)*(1-h*h);
+    v.setX(i,x*k);v.setZ(i,z*k);if(h<.98)v.setY(i,y+Math.sin(a*5+semilla+h*9)*alto*.045*(1-h)*h*4);
+    c.copy(roca).lerp(sombra,Math.max(0,Math.sin(a*11+h*13+semilla)));
+    if(h>.73+Math.sin(a*6+semilla)*.09+Math.sin(a*19)*.04)c.copy(nieve);
+    c.lerp(bruma,.6*Math.max(0,1-h*1.8)+.04);col.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
+var rocaM=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,fog:false,emissive:'#000000'});
+cerros.forEach((c,i)=>{const q=c.geometry.parameters;c.geometry=pico(q.radius,q.height,i*1.7);Object.assign(c.material,{map:null,bumpMap:null,flatShading:true,vertexColors:true,roughness:1});c.material.emissive.set('#000000');c.material.needsUpdate=true});
+// luz más cálida y con más contraste
+sol.intensity=.85;
+// ---------- ahorro: si baja de 30 cuadros por segundo, quita detalles ----------
+var ahorro=false;{let antes=0,n=0,t=0;const medir=ahora=>{const d=(ahora-antes)/1000;antes=ahora;
+  if(elegida&&!enTienda&&$('menu').style.display=='none'&&d<.5){t+=d;n++;if(t>=5){if(n/t<30&&$('calidad').value!=='2.0'){ahorro=true;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false)}else requestAnimationFrame(medir);t=n=0;if(ahorro)return;return}}
+  requestAnimationFrame(medir)};requestAnimationFrame(medir)}
+// ---------- orillas, polvo, cielo y velocidad ----------
+{plano(1.5,640,new THREE.MeshStandardMaterial({color:'#8f7d60',roughness:.5}),-7.8,-.018);
+const N=70,rocas=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.32,0),mat('#7c746a',{map:roca,flatShading:true}),N),
+  sitio=Array.from({length:N},(_,i)=>[-7.4-Math.random()*1.5,i*200/N+Math.random()*2,.3+Math.random()*Math.random()*1.4,Math.random()*6]);
+rocas.frustumCulled=false;E.add(rocas);
+const P=90,pos=new Float32Array(P*3).fill(-50),vida=new Float32Array(P),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const nube=document.createElement('canvas');nube.width=nube.height=64;{const x=nube.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)}
+const polvoM=new THREE.SpriteMaterial({color:'#efe0bd',map:new THREE.CanvasTexture(nube),transparent:true,opacity:.32,depthWrite:false}),
+  motas=Array.from({length:P},()=>{const q=new THREE.Sprite(polvoM);q.visible=false;E.add(q);return q});
+const rayos=document.createElement('div');rayos.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 45%,#fff0 0 5deg,#ffffff55 5.3deg,#fff0 5.6deg 11deg);-webkit-mask:radial-gradient(ellipse at 50% 45%,#0000 45%,#000 85%);mask:radial-gradient(ellipse at 50% 45%,#0000 45%,#000 85%)';$('c').after(rayos);
+const AMANECER=['#f3c9b0','#ffd0a0'],TARDE=['#ffbd80','#ffb06a'],
+  MOMENTO={'Dolomitas':AMANECER,'Alpes Franceses':AMANECER,'Subida Puerto Final':AMANECER,'Los Cabos':TARDE,'La Paz, B.C.S.':TARDE,'Sendero del Desierto':TARDE};
+let previo=null,sig=0,espera=0;
+alActualizar(dt=>{const rodando=elegida&&!enTienda&&$('menu').style.display=='none';
+  rocas.visible=!enTienda&&!ahorro;
+  sitio.forEach(([x,o,e,a],i)=>{const z=10-((o-metros)%200+200)%200;mu.position.set(x+lat(z),piso(z),z);mu.rotation.set(a,a*2,0);mu.scale.setScalar(enPuente(z)?0:e);mu.updateMatrix();rocas.setMatrixAt(i,mu.matrix)});rocas.instanceMatrix.needsUpdate=true;
+  espuma.position.x=-8.55+Math.sin(performance.now()/900)*.35;
+  if(!ahorro&&rodando&&superficie=='grava'&&velocidad>3&&(espera-=dt)<=0){espera=.03;for(let n=0;n<5;n++){vida[sig]=.6+Math.random()*.6;pos[sig*3]=(Math.random()-.5)*.9;pos[sig*3+1]=.2+Math.random()*.4;pos[sig*3+2]=.3+Math.random()*.4;sig=(sig+1)%P}}
+  for(let i=0;i<P;i++){vida[i]-=dt;const k=i*3;
+    if(vida[i]>0){pos[k]+=Math.sin(i*7)*dt*.6;pos[k+1]+=dt*(.4+(i%5)*.12);pos[k+2]+=dt*velocidad/40}else pos[k+1]=-50}
+  motas.forEach((q,i)=>{q.visible=rodando&&vida[i]>0;if(q.visible){q.position.fromArray(pos,i*3);q.scale.setScalar(.22+(1.2-vida[i])*.4)}});
+  const m=rodando&&$('hora').value=='dia'&&$('clima').value=='sol'&&MOMENTO[ruta.nom];
+  if(m){if(!previo)previo=[E.background.clone(),E.fog.color.clone(),sol.color.clone()];E.background.set(m[0]);E.fog.color.set(m[0]);sol.color.set(m[1])}
+  else if(previo){E.background.copy(previo[0]);E.fog.color.copy(previo[1]);sol.color.copy(previo[2]);previo=null}
+  const rapido=rodando?Math.max(0,velocidad-25):0,fov=60+Math.min(10,rapido*.35);
+  if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
+  rayos.style.opacity=Math.min(.45,rapido/50)});}
+// pausar y terminar la rodada
+{let pausado=false;
+const crear=(id,txt)=>{const b=document.createElement('button');b.id=id;b.textContent=txt;$('pie').appendChild(b);return b};
+const bp=crear('pausa','⏸ Pausar'),bt=crear('terminar','⏹ Terminar');
+const pausar=p=>{pausado=p;bp.textContent=p?'▶ Continuar':'⏸ Pausar';$('estado').textContent=p?'Rodada en pausa.':'¡Seguimos!'};
+bp.onclick=()=>pausar(!pausado);
+bt.onclick=()=>{const antes=pausado;pausar(true);terminarRodada(()=>pausar(antes))};
+const sim=simular;simular=dt=>pausado?0:sim(dt);
+const pan=panel;panel=dt=>pan(pausado?0:dt);
+const el=elegir;elegir=r=>{if(pausado)pausar(false);el(r)};
+const ini=inicio;inicio=()=>{if(pausado)pausar(false);ini()}}
+// pantalla despejada y aviso de lo que viene
+let conecto=false,hasta=0;
+{const css=document.createElement('style');css.textContent='body.limpio #pie,body.limpio #tablero,body.limpio #perfil,body.limpio #diag,body.limpio #chip,body.limpio>canvas:not(#c){visibility:hidden!important}body.limpio #datos>div:nth-child(2){display:none!important}body.limpio #pie *{visibility:hidden!important}body.limpio #pot{font-size:72px!important;line-height:1.1}body.limpio #pie #probar.activo{visibility:visible!important}#cuesta,#viene{position:fixed;left:50%;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;color:#fff;text-align:center;white-space:nowrap;border-radius:16px;background:#0c1b2ed9}#cuesta{top:calc(150px + env(safe-area-inset-top));padding:4px 18px;font:italic 700 48px system-ui}#viene{top:calc(228px + env(safe-area-inset-top));padding:8px 14px;font:600 16px system-ui;border-bottom:3px solid #ffd23f}';document.head.appendChild(css);
+const nuevo=id=>{const d=document.createElement('div');d.id=id;document.body.appendChild(d);return d},cuesta=nuevo('cuesta'),viene=nuevo('viene');
+let id=0,libre=0,ocultar=0;
+// tocar la carretera muestra u oculta los botones; tocar un botón los deja 3 s más
+addEventListener('pointerdown',e=>{if(e.target.id==='c')hasta=document.body.classList.contains('limpio')?Date.now()+4000:0;else hasta=Date.now()+3000});
+const media=(a,b)=>(altura(b)-altura(a))/(b-a)*100;
+alActualizar(()=>{if(id!==idRodada){id=idRodada;libre=ocultar=0;conecto=false;hasta=Date.now()+5000;viene.style.display='none'}
+  if(conectado)conecto=true;
+  if(metros>=ocultar-200&&metros<ocultar){}else if(metros+200<ruta.meta&&metros>=libre){
+    const prox=media(metros+200,metros+260),ahora=media(metros,metros+60),sube=prox>=4&&ahora<3.5,baja=prox<=-4&&ahora>-3.5;
+    if(sube||baja){let fin=metros+200,max=0;while(fin<ruta.meta&&fin<metros+5000){const g=pend(fin);if(sube?g<3:g>-3)if(fin>metros+300)break;max=Math.max(max,Math.abs(g));fin+=50}
+      viene.textContent='En 200 m: '+(sube?'subida':'bajada')+' de hasta '+Math.round(max)+' % · '+((fin-metros-200)/1000).toFixed(1)+' km';
+      viene.style.display='block';libre=fin;ocultar=metros+230}}
+  if(metros>=ocultar)viene.style.display='none'})}
+// se calcula en cada cuadro, también fuera de la ruta, para no dejar nada escondido
+{const pan=panel;panel=dt=>{pan(dt);
+  const rodando=elegida&&!enTienda&&$('menu').style.display=='none';
+  $('probar').classList.toggle('activo',probando);
+  const limpio=rodando&&Date.now()>hasta&&$('pausa').textContent.includes('Pausar')&&metros<ruta.meta&&!(conecto&&!conectado);
+  document.body.classList.toggle('limpio',limpio);
+  const c=$('cuesta');c.style.display=limpio?'block':'none';if(!rodando){$('viene').style.display='none';return}
+  const g=pend(metros);c.textContent=(g>=0?'▲ ':'▼ ')+Math.abs(g).toFixed(1)+' %'}}
+// recuerda la calidad elegida
+{const q=$('calidad'),aplicar=q.onchange;
+try{const g=localStorage.getItem('calidad');if(g)q.value=g;if(!q.value)q.value='2'}catch(e){}
+q.onchange=()=>{try{localStorage.setItem('calidad',q.value)}catch(e){}if(q.value==='2.0')ahorro=false;aplicar()};
+q.onchange()}
 requestAnimationFrame(ciclo);
 </script>
+<style>
+/* inicio: todo en una columna a la izquierda */
+#menu #vinicio{width:50%;max-width:620px!important}
+#vinicio .fila{grid-template-columns:1fr 1fr!important;gap:12px}
+#vinicio .tile{flex-direction:column;justify-content:center;text-align:center;min-height:170px;padding:12px;font-size:24px;width:100%}
+#vinicio .tile i{font-size:2.4em}#vinicio .tile::after{display:none}
+@media(max-width:900px){#vinicio .tile{min-height:140px;font-size:20px}}
+#vinicio .redondo{position:static;float:left;margin:0 10px 10px 0}
+#vinicio .pill{clear:left;display:flex;flex-wrap:wrap;gap:6px;font-size:18px;padding:8px 12px}
+#vinicio .pill input{width:100%!important;min-width:0}
+#vinicio .barra{font-size:15px;padding:8px 14px;border-radius:18px;gap:6px}
+@media(max-width:500px){#vinicio .fila{grid-template-columns:1fr!important}#vinicio .tile{min-height:105px;font-size:18px;gap:6px}#vinicio .tile small,#vinicio .tile::after{display:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,400;0,600;0,700;1,700&display=swap">
+<style>
+/* módulo 4: interfaz de carrera */
+body,button,select,input{font-family:'Barlow Semi Condensed',system-ui,sans-serif!important}
+#c+#vineta{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,#03102455)}
+#datos{position:fixed!important;top:calc(10px + env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%);display:flex!important;width:max-content!important;height:auto!important;padding:0!important;gap:0!important;background:linear-gradient(#10243fe8,#081526e0);border:1px solid #ffffff2e;border-bottom:3px solid #ffd23f;border-radius:16px;box-shadow:0 10px 28px #0006;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#datos>div{position:static!important;width:auto!important;min-width:132px!important;margin:0!important;padding:4px 12px 6px!important;background:none!important;border-radius:0!important;text-align:center;font-size:12px!important}
+#datos>div+div{border-left:1px solid #ffffff22}
+#datos b{display:block;font-size:34px!important;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#datos #rel{font-size:11px!important;opacity:.8}
+#tablero,#perfil{top:calc(100px + env(safe-area-inset-top))!important}
+#tablero{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 10px 28px #0005;border-radius:16px!important}
+#perfil{background:#07131fcc!important;box-shadow:0 10px 28px #0005}
+@media(max-width:600px){#datos>div{min-width:84px!important;padding:3px 6px!important}#datos b{font-size:24px!important}}
+</style>
 </body>
 </html>
